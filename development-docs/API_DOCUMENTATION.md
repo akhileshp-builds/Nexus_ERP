@@ -147,7 +147,40 @@ Example fields:
 
 Never return password fields in user responses.
 
-## 8. Chart of Accounts
+## 8. Account Groups & Chart of Accounts
+
+### 8.1 Account Groups
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/account-groups/` | List account groups |
+| POST | `/api/v1/account-groups/` | Create account group |
+| GET | `/api/v1/account-groups/{id}/` | Retrieve account group |
+| PATCH | `/api/v1/account-groups/{id}/` | Update account group |
+| DELETE | `/api/v1/account-groups/{id}/` | Delete account group (blocked if referenced by ledgers) |
+
+Query parameters:
+
+```text
+group_type   (Asset, Liability, Income, Expense, Equity)
+is_active    (true, false)
+search       (searches group_name, group_code, description)
+ordering     (group_name, group_code, group_type, created_at)
+```
+
+Account group request fields:
+
+```json
+{
+  "group_code": "AST-01",
+  "group_name": "Current Assets",
+  "group_type": "Asset",
+  "description": "Cash, bank, and receivables",
+  "is_active": true
+}
+```
+
+### 8.2 Chart of Accounts (Ledgers)
 
 | Method | Endpoint | Description |
 |---|---|---|
