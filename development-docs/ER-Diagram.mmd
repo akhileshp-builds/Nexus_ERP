@@ -2,7 +2,9 @@
 erDiagram
     COMPANIES {
         uuid id PK
-        varchar company_name
+        varchar name
+        varchar legal_name
+        varchar tax_number
         varchar email
         varchar phone
         text address
@@ -10,15 +12,22 @@ erDiagram
         varchar state
         varchar country
         varchar pincode
-        varchar currency
+        varchar currency_code
+        smallint fiscal_year_start_month
+        text logo_url
         boolean is_active
         timestamp created_at
+        timestamp updated_at
     }
 
     USERS {
         uuid id PK
         varchar username
         varchar email
+        varchar full_name
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
 
     COMPANY_USERS {
@@ -26,6 +35,9 @@ erDiagram
         uuid company_id FK
         uuid user_id FK
         varchar role
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
 
     BUSINESS_PARTNERS {
@@ -196,7 +208,9 @@ erDiagram
         varchar action
         varchar module
         text description
-        uuid reference_id
+        varchar entity_type
+        uuid entity_id
+        inet ip_address
         timestamp created_at
     }
 
