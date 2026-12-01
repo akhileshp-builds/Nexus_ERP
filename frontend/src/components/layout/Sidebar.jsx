@@ -1,6 +1,7 @@
 import {
   Activity,
   Building2,
+  FolderTree,
   Handshake,
   LayoutDashboard,
   ShieldCheck,
@@ -14,6 +15,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, permission: null },
   { to: "/company", label: "Company Profile", icon: Building2, permission: "company:view" },
   { to: "/company-users", label: "Company Users", icon: Users, permission: "company_users:manage" },
+  { to: "/account-groups", label: "Account Groups", icon: FolderTree, permission: "account_groups:view" },
   { to: "/partners", label: "Business Partners", icon: Handshake, permission: "partners:view" },
   { to: "/activity-logs", label: "Activity Logs", icon: Activity, permission: "activity_logs:view" },
   { to: "/profile", label: "Account & Security", icon: UserCog, permission: null },
