@@ -4,11 +4,12 @@ This file lists the technical and domain skills needed to build and maintain thi
 
 ## 1. Required skills by area
 
-### A. React and TypeScript
+### A. React and React JSX (JavaScript)
 
 **Required skills**
+
 - React functional components, hooks, props, and state management
-- TypeScript interfaces, types, unions, and generics
+- React JSX (JavaScript ES6+) components, props, and state patterns
 - React Router or the routing library already installed
 - Form handling and client-side validation
 - Reusable tables, forms, modals, dropdowns, and layout components
@@ -18,6 +19,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Responsive layouts and accessibility basics
 
 **Used for**
+
 - Company profile
 - Business Partner pages
 - Item Master
@@ -29,6 +31,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 ### B. Python and Django
 
 **Required skills**
+
 - Python fundamentals, functions, classes, exceptions, and type hints
 - Django project and app structure
 - Django models, relationships, constraints, indexes, and migrations
@@ -41,6 +44,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Automated testing
 
 **Used for**
+
 - All backend apps and APIs
 - Business validation
 - Company data isolation
@@ -49,6 +53,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 ### C. PostgreSQL and database design
 
 **Required skills**
+
 - Relational database design and ER diagrams
 - Primary keys, foreign keys, unique constraints, and check constraints
 - One-to-one, one-to-many, and many-to-many relationships
@@ -60,6 +65,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Database backup and migration awareness
 
 **Used for**
+
 - Company and user relationships
 - Business Partners, Items, Units, Account Groups, and Ledgers
 - Purchase/Sales invoices and lines
@@ -70,6 +76,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 ### D. Supabase
 
 **Required skills**
+
 - Supabase project setup and PostgreSQL connection
 - Secure connection configuration from Django
 - Supabase Storage buckets and object paths
@@ -80,6 +87,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Understanding that service-role keys must never be exposed to React
 
 **Used for**
+
 - Hosted PostgreSQL
 - Company logo storage
 - Item image storage
@@ -87,6 +95,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 ### E. Accounting domain knowledge
 
 **Required skills**
+
 - Debit and credit fundamentals
 - Assets, liabilities, equity, income, and expenses
 - Chart of accounts and ledger groups
@@ -102,6 +111,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Basic reconciliation of invoice totals and allocations
 
 **Used for**
+
 - Ledger Creation
 - Purchase and Sales posting
 - Supplier Payments and Customer Receipts
@@ -113,6 +123,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 ### F. API design and integration
 
 **Required skills**
+
 - REST API conventions
 - JSON request and response design
 - HTTP status codes
@@ -124,6 +135,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Testing endpoints with the team's API client or an API testing tool
 
 **Used for**
+
 - React-to-Django communication
 - Consistent contracts between developers
 - Integration of all modules
@@ -131,6 +143,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 ### G. Git and team collaboration
 
 **Required skills**
+
 - Git clone, status, add, commit, pull, push, fetch, merge, and rebase
 - Feature branches linked to Jira tasks
 - Pull requests and code reviews
@@ -139,12 +152,14 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Keeping commits focused and readable
 
 **Used for**
+
 - Parallel development by four team members
 - Integration and release management
 
 ### H. Testing and quality assurance
 
 **Required skills**
+
 - Django model and API tests
 - Serializer validation tests
 - Permission and company-isolation tests
@@ -155,18 +170,19 @@ This file lists the technical and domain skills needed to build and maintain thi
 - Regression testing after integration
 
 **Used for**
+
 - Verifying each Jira task
 - Preventing incorrect balances and cross-company data access
 - Confirming the end-to-end purchase/payment and sales/receipt flows
 
 ## 2. Skills mapped to the four developers
 
-| Developer | Primary skills to focus on | Shared skills |
-|---|---|---|
-| Developer 1 — Company & Partners | Django models, DRF CRUD, authentication, permissions, React forms, Supabase Storage | PostgreSQL, Git, testing |
-| Developer 2 — Items & Ledger | Database design, Django ORM, constraints, React master-data screens, accounting ledger concepts | PostgreSQL, Git, testing |
-| Developer 3 — Purchase & Payments | Invoice workflows, Decimal calculations, allocations, database transactions, supplier payable logic | DRF, React, accounting, Git, testing |
-| Developer 4 — Sales, Receipts & Dashboard | Sales workflows, receipt allocations, journal posting, dashboard queries, receivable logic | DRF, React, accounting, Git, testing |
+| Developer                                 | Primary skills to focus on                                                                          | Shared skills                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Developer 1 — Company & Partners          | Django models, DRF CRUD, authentication, permissions, React forms, Supabase Storage                 | PostgreSQL, Git, testing             |
+| Developer 2 — Items & Ledger              | Database design, Django ORM, constraints, React master-data screens, accounting ledger concepts     | PostgreSQL, Git, testing             |
+| Developer 3 — Purchase & Payments         | Invoice workflows, Decimal calculations, allocations, database transactions, supplier payable logic | DRF, React, accounting, Git, testing |
+| Developer 4 — Sales, Receipts & Dashboard | Sales workflows, receipt allocations, journal posting, dashboard queries, receivable logic          | DRF, React, accounting, Git, testing |
 
 All four developers should understand the full request-to-database flow, even when they own different modules.
 
@@ -174,19 +190,19 @@ All four developers should understand the full request-to-database flow, even wh
 
 When working on a task, the agent should select the relevant skills below.
 
-| Skill name | Apply when |
-|---|---|
-| `react-feature-development` | Creating or modifying a React feature, page, form, or component |
-| `django-app-development` | Creating or modifying a Django app, model, serializer, view, or service |
-| `postgresql-schema-design` | Designing tables, relationships, constraints, indexes, or migrations |
-| `supabase-integration` | Configuring Supabase PostgreSQL or Storage |
-| `rest-api-design` | Creating or changing API endpoints and contracts |
-| `accounting-business-logic` | Implementing ledgers, debit/credit, invoice posting, payments, receipts, or balances |
-| `financial-calculations` | Calculating money, invoice totals, outstanding balances, and allocations |
-| `multi-tenant-security` | Implementing company scoping, permissions, or access control |
-| `testing-and-validation` | Adding tests or validating a feature before completion |
-| `git-jira-workflow` | Creating task branches, commits, pull requests, or coordinating task work |
-| `dashboard-data-aggregation` | Building dashboard cards, activity feeds, and sales comparisons |
+| Skill name                   | Apply when                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `react-feature-development`  | Creating or modifying a React feature, page, form, or component                      |
+| `django-app-development`     | Creating or modifying a Django app, model, serializer, view, or service              |
+| `postgresql-schema-design`   | Designing tables, relationships, constraints, indexes, or migrations                 |
+| `supabase-integration`       | Configuring Supabase PostgreSQL or Storage                                           |
+| `rest-api-design`            | Creating or changing API endpoints and contracts                                     |
+| `accounting-business-logic`  | Implementing ledgers, debit/credit, invoice posting, payments, receipts, or balances |
+| `financial-calculations`     | Calculating money, invoice totals, outstanding balances, and allocations             |
+| `multi-tenant-security`      | Implementing company scoping, permissions, or access control                         |
+| `testing-and-validation`     | Adding tests or validating a feature before completion                               |
+| `git-jira-workflow`          | Creating task branches, commits, pull requests, or coordinating task work            |
+| `dashboard-data-aggregation` | Building dashboard cards, activity feeds, and sales comparisons                      |
 
 These are skill categories and recommended agent capabilities. Create separate reusable skill instruction files only if the Antigravity workspace is configured to load them.
 
@@ -197,7 +213,7 @@ These are skill categories and recommended agent capabilities. Create separate r
 3. Django project and app structure
 4. PostgreSQL tables and relationships
 5. Django REST Framework
-6. React and TypeScript
+6. React and React JSX (JavaScript)
 7. React-to-Django API integration
 8. Supabase PostgreSQL and Storage
 9. Accounting fundamentals: ledgers, debit, credit, receivables, and payables

@@ -27,17 +27,17 @@ Supporting database models and services are allowed when required to make the li
 
 ## 2. Technology stack
 
-| Layer | Technology | Usage |
-|---|---|---|
-| Frontend | React | Application UI |
-| Frontend language | TypeScript preferred | Type-safe components and API contracts |
-| Backend | Python + Django | Business logic and data access |
-| API | Django REST Framework | REST endpoints, serializers, permissions |
-| Database | PostgreSQL | Primary relational database |
-| Database hosting | Supabase | Managed PostgreSQL |
-| File storage | Supabase Storage | Company logos and item images |
-| Authentication | Django authentication unless an approved Supabase Auth integration is documented | Identity and sessions/tokens |
-| Version control | Git + GitHub | Branches, pull requests, reviews |
+| Layer             | Technology                                                                       | Usage                                    |
+| ----------------- | -------------------------------------------------------------------------------- | ---------------------------------------- |
+| Frontend          | React                                                                            | Application UI                           |
+| Frontend language | React JSX (JavaScript ES6+)                                                      | Component-based UI and API contracts     |
+| Backend           | Python + Django                                                                  | Business logic and data access           |
+| API               | Django REST Framework                                                            | REST endpoints, serializers, permissions |
+| Database          | PostgreSQL                                                                       | Primary relational database              |
+| Database hosting  | Supabase                                                                         | Managed PostgreSQL                       |
+| File storage      | Supabase Storage                                                                 | Company logos and item images            |
+| Authentication    | Django authentication unless an approved Supabase Auth integration is documented | Identity and sessions/tokens             |
+| Version control   | Git + GitHub                                                                     | Branches, pull requests, reviews         |
 
 Do not connect React directly to PostgreSQL. React must communicate with Django through the API. Django is the trusted layer for authorization, validation, accounting calculations, and writes.
 
@@ -72,19 +72,19 @@ React upload request -> Django authorization -> Supabase Storage
 
 ### Backend app responsibilities
 
-| Django app | Responsibility |
-|---|---|
-| `companies` | Company profile and company-user membership |
-| `partners` | Business partner records and customer/supplier classification |
-| `items` | Units and item master |
-| `accounts` | Account groups and ledgers |
-| `purchases` | Purchase invoices and purchase invoice lines |
-| `payments` | Supplier payments and payment allocations |
-| `sales` | Sales invoices and sales invoice lines |
-| `receipts` | Customer receipts and receipt allocations |
-| `accounting` | Journal entries, journal lines, posting and reversal services |
-| `dashboard` | Read-only summaries and sales comparison data |
-| `activity_logs` | User activity history |
+| Django app      | Responsibility                                                |
+| --------------- | ------------------------------------------------------------- |
+| `companies`     | Company profile and company-user membership                   |
+| `partners`      | Business partner records and customer/supplier classification |
+| `items`         | Units and item master                                         |
+| `accounts`      | Account groups and ledgers                                    |
+| `purchases`     | Purchase invoices and purchase invoice lines                  |
+| `payments`      | Supplier payments and payment allocations                     |
+| `sales`         | Sales invoices and sales invoice lines                        |
+| `receipts`      | Customer receipts and receipt allocations                     |
+| `accounting`    | Journal entries, journal lines, posting and reversal services |
+| `dashboard`     | Read-only summaries and sales comparison data                 |
+| `activity_logs` | User activity history                                         |
 
 Keep app boundaries clear. Put shared utilities in a small `common` package only when they are genuinely shared. Avoid circular imports; use service functions and documented interfaces.
 
@@ -106,7 +106,6 @@ src/
     receipts/
   services/            # API client and shared request handling
   hooks/
-  types/
   utils/
 ```
 
@@ -130,6 +129,7 @@ Organize frontend code by business feature, not by a global frontend/backend spl
 ### Business partner address
 
 The Business Partner model must include:
+
 - `address`
 - `city`
 - `state`
@@ -198,10 +198,10 @@ This application is multi-company. Company isolation is mandatory.
 - Use `Decimal` and explicit rounding rules.
 - Avoid duplicated business logic across views, serializers, and models.
 
-### React / TypeScript
+### React / React JSX (JavaScript)
 
 - Use functional components and hooks.
-- Use TypeScript types/interfaces for API data and component props.
+- Use consistent JavaScript/JSX prop conventions and JSDoc comments where helpful for API data and component props.
 - Use feature-based folders and reusable components.
 - Keep API calls in service modules, not scattered through components.
 - Keep business calculations authoritative on the backend; frontend calculations are display previews only.
@@ -235,6 +235,7 @@ This application is multi-company. Company isolation is mandatory.
 ## 9. Testing requirements
 
 Every module task should include tests for:
+
 - Model constraints and relationships
 - Valid and invalid serializer input
 - CRUD API behavior
@@ -278,6 +279,7 @@ Before finishing:
 ## 11. Decisions requiring team approval
 
 Ask before:
+
 - Adding a new user-facing module.
 - Changing the database architecture or authentication provider.
 - Changing a posted accounting transaction's behavior.
@@ -289,6 +291,7 @@ Ask before:
 ## 12. Definition of done
 
 A task is complete only when:
+
 - Its model and relationships are implemented.
 - Migrations are created and tested.
 - API and permissions work.

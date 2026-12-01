@@ -1,22 +1,24 @@
-# Frontend Development Guide (`frontend_guide.md`)
+# Backend Architecture (`ARCHITECTURE.md.md`)
 
-This guide outlines the setup, folder structure, coding standards, and Git workflow for the **React** frontend of **Nexus ERP**.
+## Stack
+- **Framework**: Python + Django + Django REST Framework (DRF)
+- **Authentication**: Custom `users.User` (`AUTH_USER_MODEL`) + `djangorestframework-simplejwt` (JWT access/refresh + token blacklisting)
+- **Database**: PostgreSQL (Supabase-hosted or local) via `psycopg`, managed by Django ORM migrations
+- **Storage**: Supabase Storage (via backend service using `SUPABASE_SERVICE_ROLE_KEY`)
 
----
+## Project Layout
+```text
+backend/
+├── core/               # Django settings, URLs, WSGI/ASGI
+├── common/             # Shared DRF response envelope, pagination, exception handler
+├── users/              # Custom User model & auth endpoints
+├── companies/          # Company profile & CompanyUser membership + RBAC
+├── partners/           # BusinessPartner master data
+├── activity_logs/      # Audit logging service & read-only API
+└── manage.py
+```
 
-## 🛠️ Tech Stack
-
-- **Framework:** React.js (Vite or Create React App)
-- **Language:** JavaScript (ES6+)
-- **Routing:** React Router DOM
-- **API Client:** Axios / Fetch API
-- **Styling:** CSS3 / Tailwind CSS / Bootstrap
-
----
-
-## 🚀 Local Setup
-
-1. **Navigate to the frontend folder:**
-   ```bash
-   cd frontend
-   ```
+## Multi-Tenancy & Security
+- Every company-owned table references `companies.Company`.
+- Active company context is resolved on the backend from `CompanyUser` memberships (never trusting an unvalidated `X-Company-ID` header).
+- All API responses use the `{ "success", "data", "errors", "meta" }` envelope.
