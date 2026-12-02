@@ -136,9 +136,15 @@ UP_SQL: tuple[str, ...] = (
     CREATE TABLE IF NOT EXISTS account_groups (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         company_id UUID NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+        group_code VARCHAR(50) NOT NULL,
         group_name VARCHAR(200) NOT NULL,
         group_type VARCHAR(20) NOT NULL,
-        CONSTRAINT uq_account_groups_name UNIQUE (company_id, group_name),
+        description TEXT NOT NULL DEFAULT '',
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_account_groups_company_code UNIQUE (company_id, group_code),
+        CONSTRAINT uq_account_groups_company_name UNIQUE (company_id, group_name),
         CONSTRAINT ck_account_group_type CHECK (
             group_type IN ('Asset', 'Liability', 'Equity', 'Income', 'Expense')
         )
@@ -154,9 +160,12 @@ UP_SQL: tuple[str, ...] = (
         ledger_name VARCHAR(200) NOT NULL,
         opening_balance NUMERIC(18, 4) NOT NULL DEFAULT 0,
         balance_type VARCHAR(10) NOT NULL DEFAULT 'Debit',
-        notes TEXT,
+        notes TEXT NOT NULL DEFAULT '',
         is_active BOOLEAN NOT NULL DEFAULT TRUE,
-        CONSTRAINT uq_ledgers_code UNIQUE (company_id, ledger_code),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_ledgers_company_code UNIQUE (company_id, ledger_code),
+        CONSTRAINT ck_ledgers_opening_balance CHECK (opening_balance >= 0),
         CONSTRAINT ck_ledgers_balance_type CHECK (balance_type IN ('Debit', 'Credit'))
     )
     """,
