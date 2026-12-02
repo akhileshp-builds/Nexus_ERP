@@ -64,6 +64,8 @@ erDiagram
         uuid company_id FK
         varchar unit_name
         varchar symbol
+        timestamp created_at
+        timestamp updated_at
     }
 
     ITEMS {
@@ -75,6 +77,8 @@ erDiagram
         decimal base_price
         text image_url
         boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
 
     ACCOUNT_GROUPS {
