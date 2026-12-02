@@ -80,8 +80,13 @@ erDiagram
     ACCOUNT_GROUPS {
         uuid id PK
         uuid company_id FK
+        varchar group_code
         varchar group_name
         varchar group_type
+        text description
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
 
     LEDGERS {
