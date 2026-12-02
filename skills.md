@@ -9,7 +9,7 @@ This file lists the technical and domain skills needed to build and maintain thi
 **Required skills**
 
 - React functional components, hooks, props, and state management
-- React JSX (JavaScript) interfaces, types, unions, and generics
+- React JSX (JavaScript ES6+) components, props, and state patterns
 - React Router or the routing library already installed
 - Form handling and client-side validation
 - Reusable tables, forms, modals, dropdowns, and layout components

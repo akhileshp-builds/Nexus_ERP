@@ -24,53 +24,58 @@ All tables should use these conventions unless explicitly listed otherwise:
 
 ### 3.1 Company
 
-Stores the tenant/company profile.
+Stores the tenant/company profile (`companies` table).
 
 | Field | Type | Rules |
 |---|---|---|
 | id | UUID/PK | Required |
 | name | varchar(200) | Required |
 | legal_name | varchar(200) | Optional |
-| tax_number | varchar(100) | Optional, unique within company |
+| tax_number | varchar(100) | Optional |
 | email | varchar(254) | Optional |
 | phone | varchar(30) | Optional |
 | address | text | Optional |
+| city | varchar(100) | Optional |
+| state | varchar(100) | Optional |
+| country | varchar(100) | Optional |
+| pincode | varchar(20) | Optional |
 | currency_code | varchar(3) | Required, default `USD` |
-| fiscal_year_start_month | small integer | 1–12 |
+| fiscal_year_start_month | small integer | 1–12, default `1` |
+| logo_url | text | Optional |
 | is_active | boolean | Default true |
 | created_at | timestamp | Required |
 | updated_at | timestamp | Required |
 
 ### 3.2 User
 
-Use Django's default user model or a custom user model created before the first migration.
-
-Additional fields:
-
-| Field | Type | Rules |
-|---|---|---|
-| company | foreign key | Required for normal users |
-| role | foreign key | Required |
-| is_active | boolean | Default true |
-
-Add a unique constraint on `(company, username)` or `(company, email)` when a company may contain an identically named account belonging to another company.
-
-### 3.3 Role
+Custom Django user model (`users.User`, `users` table) extending `AbstractUser` with UUID primary key and `email` as `USERNAME_FIELD`.
 
 | Field | Type | Rules |
 |---|---|---|
 | id | UUID/PK | Required |
-| company | foreign key | Required |
-| name | varchar(100) | Required |
-| permissions | JSON or many-to-many permissions | Required |
+| username | varchar(150) | Required, unique |
+| email | varchar(254) | Required, unique (`USERNAME_FIELD`) |
+| full_name | varchar(200) | Optional |
+| password | varchar(128) | Required (Django hash) |
+| is_active | boolean | Default true |
+| created_at | timestamp | Required |
+| updated_at | timestamp | Required |
 
-Initial roles:
+### 3.3 CompanyUser
 
-- `Admin`
-- `Accountant`
-- `Sales`
-- `Purchase`
-- `Viewer`
+Membership table (`company_users`) linking `User` and `Company`. Roles live on the membership, not on `User` or a separate `Role` table.
+
+| Field | Type | Rules |
+|---|---|---|
+| id | UUID/PK | Required |
+| company | foreign key | Required (`Company`, `CASCADE`) |
+| user | foreign key | Required (`User`, `CASCADE`) |
+| role | varchar(20) | Required: `Admin`, `Accountant`, `Sales`, `Purchase`, `Viewer` |
+| is_active | boolean | Default true |
+| created_at | timestamp | Required |
+| updated_at | timestamp | Required |
+
+Constraint: `UNIQUE (company, user)`. A user can belong to multiple companies with different roles.
 
 ## 4. Master Data
 
@@ -106,23 +111,27 @@ Do not allow postings to parent/non-posting accounts.
 
 ### 4.2 BusinessPartner
 
-Used for customers and suppliers.
+Used for customers and suppliers (`business_partners` table).
 
 | Field | Type | Rules |
 |---|---|---|
 | id | UUID/PK | Required |
-| company | foreign key | Required |
-| partner_type | enum | Customer, Supplier, Both |
+| company | foreign key | Required (`Company`, `PROTECT`) |
+| partner_code | varchar(50) | Required, unique with `company` |
 | name | varchar(200) | Required |
-| code | varchar(50) | Unique with company |
+| partner_type | enum | `CUSTOMER`, `SUPPLIER`, `BOTH` |
 | email | varchar(254) | Optional |
 | phone | varchar(30) | Optional |
-| billing_address | text | Optional |
-| shipping_address | text | Optional |
-| tax_number | varchar(100) | Optional |
-| opening_balance | decimal | Default zero |
-| balance_date | date | Required if opening balance is not zero |
+| address | text | Optional |
+| city | varchar(100) | Optional |
+| state | varchar(100) | Optional |
+| country | varchar(100) | Optional |
+| pincode | varchar(20) | Optional |
+| opening_balance | decimal(18,4) | Default `0.0000`, non-negative |
+| balance_type | enum | `DEBIT`, `CREDIT` (default `DEBIT`) |
 | is_active | boolean | Default true |
+| created_at | timestamp | Required |
+| updated_at | timestamp | Required |
 
 ### 4.3 Item
 
@@ -304,8 +313,8 @@ For the MVP, inventory movement can be recorded separately.
 
 ```mermaid
 erDiagram
-    COMPANY ||--o{ USER : owns
-    COMPANY ||--o{ ROLE : owns
+    COMPANY ||--o{ COMPANY_USER : has
+    USER ||--o{ COMPANY_USER : belongs
     COMPANY ||--o{ ACCOUNT : owns
     COMPANY ||--o{ BUSINESS_PARTNER : owns
     COMPANY ||--o{ ITEM : owns
@@ -313,6 +322,8 @@ erDiagram
     COMPANY ||--o{ RECEIPT : owns
     COMPANY ||--o{ PAYMENT : owns
     COMPANY ||--o{ JOURNAL_ENTRY : owns
+    COMPANY ||--o{ ACTIVITY_LOG : tracks
+    USER ||--o{ ACTIVITY_LOG : performs
 
     ACCOUNT ||--o{ ACCOUNT : parent
     BUSINESS_PARTNER ||--o{ INVOICE : receives

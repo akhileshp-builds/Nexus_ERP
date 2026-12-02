@@ -30,7 +30,7 @@ Supporting database models and services are allowed when required to make the li
 | Layer             | Technology                                                                       | Usage                                    |
 | ----------------- | -------------------------------------------------------------------------------- | ---------------------------------------- |
 | Frontend          | React                                                                            | Application UI                           |
-| Frontend language | React JSX (JavaScript) preferred                                                 | Type-safe components and API contracts   |
+| Frontend language | React JSX (JavaScript ES6+)                                                      | Component-based UI and API contracts     |
 | Backend           | Python + Django                                                                  | Business logic and data access           |
 | API               | Django REST Framework                                                            | REST endpoints, serializers, permissions |
 | Database          | PostgreSQL                                                                       | Primary relational database              |
@@ -106,7 +106,6 @@ src/
     receipts/
   services/            # API client and shared request handling
   hooks/
-  types/
   utils/
 ```
 
@@ -202,7 +201,7 @@ This application is multi-company. Company isolation is mandatory.
 ### React / React JSX (JavaScript)
 
 - Use functional components and hooks.
-- Use React JSX (JavaScript) types/interfaces for API data and component props.
+- Use consistent JavaScript/JSX prop conventions and JSDoc comments where helpful for API data and component props.
 - Use feature-based folders and reusable components.
 - Keep API calls in service modules, not scattered through components.
 - Keep business calculations authoritative on the backend; frontend calculations are display previews only.
