@@ -14,6 +14,8 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "partners:manage",
         "account_groups:view",
         "account_groups:manage",
+        "ledgers:view",
+        "ledgers:manage",
         "activity_logs:view",
         "reports:view",
         "sales:create",
@@ -26,6 +28,8 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "partners:manage",
         "account_groups:view",
         "account_groups:manage",
+        "ledgers:view",
+        "ledgers:manage",
         "activity_logs:view",
         "reports:view",
         "accounting:post",
@@ -34,18 +38,21 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "company:view",
         "partners:view",
         "account_groups:view",
+        "ledgers:view",
         "sales:create",
     ],
     CompanyUser.Role.PURCHASE: [
         "company:view",
         "partners:view",
         "account_groups:view",
+        "ledgers:view",
         "purchases:create",
     ],
     CompanyUser.Role.VIEWER: [
         "company:view",
         "partners:view",
         "account_groups:view",
+        "ledgers:view",
     ],
 }
 
@@ -114,6 +121,20 @@ class CanManagePartners(HasActiveCompanyMembership):
 
 class CanManageAccountGroups(HasActiveCompanyMembership):
     """All active company members can view account groups; Admin/Accountant can mutate."""
+
+    def has_permission(self, request, view) -> bool:
+        if not super().has_permission(request, view):
+            return False
+        if request.method in SAFE_METHODS:
+            return True
+        return request.company_membership.role in (
+            CompanyUser.Role.ADMIN,
+            CompanyUser.Role.ACCOUNTANT,
+        )
+
+
+class CanManageLedgers(HasActiveCompanyMembership):
+    """All active company members can view ledgers; Admin/Accountant can mutate."""
 
     def has_permission(self, request, view) -> bool:
         if not super().has_permission(request, view):
