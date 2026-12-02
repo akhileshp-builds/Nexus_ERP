@@ -180,22 +180,38 @@ Account group request fields:
 }
 ```
 
-### 8.2 Chart of Accounts (Ledgers)
+### 8.2 Ledgers
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/v1/accounts/` | List accounts |
-| POST | `/api/v1/accounts/` | Create account |
-| GET | `/api/v1/accounts/{id}/` | Retrieve account |
-| PATCH | `/api/v1/accounts/{id}/` | Update account |
-| DELETE | `/api/v1/accounts/{id}/` | Deactivate account |
+| GET | `/api/v1/ledgers/` | List ledgers |
+| POST | `/api/v1/ledgers/` | Create ledger |
+| GET | `/api/v1/ledgers/{id}/` | Retrieve ledger |
+| PATCH | `/api/v1/ledgers/{id}/` | Update ledger |
+| DELETE | `/api/v1/ledgers/{id}/` | Deactivate ledger (soft delete) |
 
 Query parameters:
 
 ```text
-account_type
-is_active
-search
+account_group  (AccountGroup UUID)
+balance_type   (Debit, Credit)
+is_active      (true, false)
+search         (searches ledger_name, ledger_code, notes, account_group__group_name)
+ordering       (ledger_name, ledger_code, opening_balance, balance_type, created_at)
+```
+
+Ledger request fields:
+
+```json
+{
+  "ledger_code": "LDG-001",
+  "ledger_name": "Cash in Hand",
+  "account_group": "account-group-uuid",
+  "opening_balance": "10000.0000",
+  "balance_type": "Debit",
+  "notes": "Main office cash",
+  "is_active": true
+}
 ```
 
 ## 9. Business Partners
