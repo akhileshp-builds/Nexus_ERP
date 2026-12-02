@@ -79,35 +79,41 @@ Constraint: `UNIQUE (company, user)`. A user can belong to multiple companies wi
 
 ## 4. Master Data
 
-### 4.1 Account
+### 4.1 AccountGroup & Ledger
 
-Represents the chart of accounts.
+#### AccountGroup (`account_groups` table)
+
+Categorizes ledgers within a company into the five accounting types.
 
 | Field | Type | Rules |
 |---|---|---|
 | id | UUID/PK | Required |
-| company | foreign key | Required |
-| code | varchar(50) | Required, unique with company |
-| name | varchar(200) | Required |
-| account_type | enum | Asset, Liability, Equity, Income, Expense |
-| parent | self foreign key | Nullable |
-| is_posting_account | boolean | Default true |
+| company | foreign key | Required (`Company`, `PROTECT`) |
+| group_code | varchar(50) | Required, unique with `company` |
+| group_name | varchar(200) | Required, unique with `company` |
+| group_type | enum | `Asset`, `Liability`, `Income`, `Expense`, `Equity` |
+| description | text | Optional |
 | is_active | boolean | Default true |
+| created_at | timestamp | Required |
+| updated_at | timestamp | Required |
 
-Recommended reserved accounts:
+#### Ledger (`ledgers` table)
 
-- Accounts Receivable
-- Accounts Payable
-- Sales
-- Sales Discount
-- Purchase
-- Purchase Discount
-- Inventory
-- Cost of Goods Sold
-- Cash
-- Bank
+Represents individual posting accounts linked to an `AccountGroup`.
 
-Do not allow postings to parent/non-posting accounts.
+| Field | Type | Rules |
+|---|---|---|
+| id | UUID/PK | Required |
+| company | foreign key | Required (`Company`, `PROTECT`) |
+| account_group | foreign key | Required (`AccountGroup`, `PROTECT`, same company) |
+| ledger_code | varchar(50) | Required, unique with `company` |
+| ledger_name | varchar(200) | Required |
+| opening_balance | decimal(18,4) | Default `0.0000`, non-negative |
+| balance_type | enum | `Debit`, `Credit` (default `Debit`) |
+| notes | text | Optional |
+| is_active | boolean | Default true |
+| created_at | timestamp | Required |
+| updated_at | timestamp | Required |
 
 ### 4.2 BusinessPartner
 

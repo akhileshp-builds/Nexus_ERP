@@ -99,6 +99,8 @@ erDiagram
         varchar balance_type
         text notes
         boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
 
     PURCHASES {
