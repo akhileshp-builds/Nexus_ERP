@@ -10,7 +10,9 @@ import CompanyProfilePage from "../features/companies/pages/CompanyProfilePage.j
 import EditCompanyPage from "../features/companies/pages/EditCompanyPage.jsx";
 import CompanyUsersPage from "../features/company-users/pages/CompanyUsersPage.jsx";
 import AccountGroupsPage from "../features/account-groups/pages/AccountGroupsPage.jsx";
+import ItemsPage from "../features/items/pages/ItemsPage.jsx";
 import LedgersPage from "../features/ledgers/pages/LedgersPage.jsx";
+import PartnersPage from "../features/partners/pages/PartnersPage.jsx";
 import useAuth from "../hooks/useAuth.js";
 import useCompany from "../hooks/useCompany.js";
 
@@ -78,7 +80,8 @@ export default function AppRoutes() {
           <Route path="/company-users" element={<CompanyUsersPage />} />
           <Route path="/account-groups" element={<AccountGroupsPage />} />
           <Route path="/ledgers" element={<LedgersPage />} />
-          <Route path="/partners" element={<StagePlaceholder title="Business Partners" stage="Stage 5.5" />} />
+          <Route path="/items" element={<ItemsPage />} />
+          <Route path="/partners" element={<PartnersPage />} />
           <Route path="/activity-logs" element={<StagePlaceholder title="Activity Logs" stage="Stage 5.6" />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/change-password" element={<ChangePasswordPage />} />

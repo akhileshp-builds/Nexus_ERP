@@ -88,13 +88,16 @@ Deferred:
 
 ### 3.4 Business Partners
 
+Status: **Backend API & Models Implemented** (`partners` app)
+
 Included:
 
-- Customer records
-- Supplier records
-- Customer/supplier combined records
-- Opening balance
-- Basic contact and address fields
+- Customer records (`CUSTOMER`)
+- Supplier records (`SUPPLIER`)
+- Customer/supplier combined records (`BOTH`)
+- Opening balance (`DECIMAL(18,4)`) and balance type (`DEBIT`/`CREDIT`)
+- Contact and address fields (`address`, `city`, `state`, `country`, `pincode`)
+- Soft activation/deactivation (`is_active`) and company-scoped `partner_code` uniqueness
 
 Deferred:
 

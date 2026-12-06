@@ -19,6 +19,8 @@ urlpatterns = [
     path("api/v1/auth/", include("users.urls")),
     path("api/v1/", include("companies.urls")),
     path("api/v1/partners/", include("partners.urls")),
+    path("api/v1/items/", include("items.urls")),
+    path("api/v1/units/", include("items.unit_urls")),
     path("api/v1/account-groups/", include("accounts.urls")),
     path("api/v1/ledgers/", include("accounts.ledger_urls")),
     path("api/v1/activity-logs/", include("activity_logs.urls")),
