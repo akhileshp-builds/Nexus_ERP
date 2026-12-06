@@ -87,6 +87,8 @@ describe("PartnersPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Alpha Retail")).toBeInTheDocument();
       expect(screen.getByText("Beta Supplies")).toBeInTheDocument();
+      expect(screen.getByText("9876543210")).toBeInTheDocument();
+      expect(screen.queryByText("alpha@example.com")).not.toBeInTheDocument();
       expect(screen.getByRole("columnheader", { name: "Balance" })).toBeInTheDocument();
     });
   });
@@ -242,7 +244,7 @@ describe("PartnersPage", () => {
     expect(balanceTypeSelect).toBeDisabled();
   });
 
-  it("hides management buttons for read-only users", async () => {
+  it("hides management buttons for read-only users and opens view-only details modal", async () => {
     mockCanManage = false;
 
     render(<PartnersPage />);
@@ -253,6 +255,17 @@ describe("PartnersPage", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Edit$/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "View Alpha Retail" }));
+    expect(
+      await screen.findByRole("heading", { name: "Business Partner Details" })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Partner Name/i)).toBeDisabled();
+    expect(screen.getByLabelText(/^Email/i)).toBeDisabled();
+    expect(screen.getByLabelText(/^Phone/i)).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /Save Changes/i })
     ).not.toBeInTheDocument();
   });
 });

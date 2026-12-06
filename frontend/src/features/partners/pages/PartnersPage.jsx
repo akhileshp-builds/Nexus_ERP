@@ -1,4 +1,4 @@
-import { Handshake, Pencil, Plus, Power, PowerOff, Search } from "lucide-react";
+import { Eye, Handshake, Pencil, Plus, Power, PowerOff, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import ConfirmDialog from "../../../components/common/ConfirmDialog.jsx";
 import EmptyState from "../../../components/common/EmptyState.jsx";
@@ -34,6 +34,7 @@ export default function PartnersPage() {
   const [error, setError] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalViewOnly, setModalViewOnly] = useState(false);
   const [editingPartner, setEditingPartner] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [toggling, setToggling] = useState(false);
@@ -142,10 +143,7 @@ export default function PartnersPage() {
       key: "contact",
       header: "Contact",
       render: (row) => (
-        <div className="text-xs text-slate-600">
-          <p>{row.email || "—"}</p>
-          <p>{[row.phone, row.city].filter(Boolean).join(" · ") || "—"}</p>
-        </div>
+        <span className="text-sm text-slate-700">{row.phone || "—"}</span>
       ),
     },
     {
@@ -165,48 +163,62 @@ export default function PartnersPage() {
       header: "Status",
       render: (row) => <StatusBadge active={row.is_active} />,
     },
-    ...(canManage
-      ? [
-          {
-            key: "actions",
-            header: "Actions",
-            render: (row) => (
-              <div className="flex items-center gap-2">
+    {
+      key: "actions",
+      header: "Actions",
+      render: (row) => (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingPartner(row);
+              setModalViewOnly(true);
+              setModalOpen(true);
+            }}
+            aria-label={`View ${row.name}`}
+            title="View details"
+            className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-50"
+          >
+            <Eye className="h-3.5 w-3.5" />
+          </button>
+          {canManage ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingPartner(row);
+                  setModalViewOnly(false);
+                  setModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Edit</span>
+              </button>
+              {row.is_active ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingPartner(row);
-                    setModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={() => setConfirmTarget(row)}
+                  className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>Edit</span>
+                  <PowerOff className="h-3.5 w-3.5" />
+                  <span>Deactivate</span>
                 </button>
-                {row.is_active ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmTarget(row)}
-                    className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
-                  >
-                    <PowerOff className="h-3.5 w-3.5" />
-                    <span>Deactivate</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmTarget(row)}
-                    className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
-                  >
-                    <Power className="h-3.5 w-3.5" />
-                    <span>Activate</span>
-                  </button>
-                )}
-              </div>
-            ),
-          },
-        ]
-      : []),
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmTarget(row)}
+                  className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                >
+                  <Power className="h-3.5 w-3.5" />
+                  <span>Activate</span>
+                </button>
+              )}
+            </>
+          ) : null}
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -230,6 +242,7 @@ export default function PartnersPage() {
             type="button"
             onClick={() => {
               setEditingPartner(null);
+              setModalViewOnly(false);
               setModalOpen(true);
             }}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
@@ -312,7 +325,11 @@ export default function PartnersPage() {
       <PartnerModal
         open={modalOpen}
         partner={editingPartner}
-        onClose={() => setModalOpen(false)}
+        viewOnly={modalViewOnly}
+        onClose={() => {
+          setModalOpen(false);
+          setModalViewOnly(false);
+        }}
         onSaved={loadPartners}
       />
 
