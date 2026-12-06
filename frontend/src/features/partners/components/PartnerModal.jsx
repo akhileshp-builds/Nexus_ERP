@@ -35,8 +35,9 @@ const INITIAL_FORM = {
   is_active: true,
 };
 
-export default function PartnerModal({ open, partner, onClose, onSaved }) {
-  const isEdit = Boolean(partner);
+export default function PartnerModal({ open, partner, viewOnly = false, onClose, onSaved }) {
+  const isEdit = Boolean(partner) && !viewOnly;
+  const isView = Boolean(partner) && viewOnly;
   const { notifySuccess, notifyError } = useNotification();
 
   const [formData, setFormData] = useState(INITIAL_FORM);
@@ -74,7 +75,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
   }, [open, partner]);
 
   useEffect(() => {
-    if (!open || isEdit) return;
+    if (!open || isEdit || isView) return;
     let cancelled = false;
     setLoadingCode(true);
     partnerService
@@ -146,7 +147,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (submitting) return;
+    if (isView || submitting) return;
     setServerError("");
     if (!validate()) return;
 
@@ -208,7 +209,11 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <h2 className="text-base font-semibold text-slate-900">
-            {isEdit ? "Edit Business Partner" : "Add Business Partner"}
+            {isView
+              ? "Business Partner Details"
+              : isEdit
+              ? "Edit Business Partner"
+              : "Add Business Partner"}
           </h2>
           <button
             type="button"
@@ -252,6 +257,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 id="partner_type"
                 value={formData.partner_type}
                 onChange={(e) => handleChange("partner_type", e.target.value)}
+                disabled={isView}
                 className={inputClass}
               >
                 {PARTNER_TYPE_OPTIONS.map((opt) => (
@@ -268,6 +274,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                   id="name"
                   value={formData.name}
                   onChange={(e) => handleChange("name", e.target.value)}
+                  disabled={isView}
                   placeholder="Company or individual name"
                   className={inputClass}
                 />
@@ -280,6 +287,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleChange("email", e.target.value)}
+                disabled={isView}
                 placeholder="contact@partner.com"
                 className={inputClass}
               />
@@ -290,6 +298,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 id="phone"
                 value={formData.phone}
                 onChange={(e) => handleChange("phone", e.target.value)}
+                disabled={isView}
                 placeholder="+91 98765 43210"
                 className={inputClass}
               />
@@ -307,6 +316,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 min="0"
                 value={formData.opening_balance}
                 onChange={(e) => handleChange("opening_balance", e.target.value)}
+                disabled={isView}
                 className={inputClass}
               />
             </FormField>
@@ -338,6 +348,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                   rows={2}
                   value={formData.address}
                   onChange={(e) => handleChange("address", e.target.value)}
+                  disabled={isView}
                   placeholder="Street address"
                   className={inputClass}
                 />
@@ -349,6 +360,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 id="city"
                 value={formData.city}
                 onChange={(e) => handleChange("city", e.target.value)}
+                disabled={isView}
                 className={inputClass}
               />
             </FormField>
@@ -358,6 +370,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 id="state"
                 value={formData.state}
                 onChange={(e) => handleChange("state", e.target.value)}
+                disabled={isView}
                 className={inputClass}
               />
             </FormField>
@@ -367,6 +380,7 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 id="country"
                 value={formData.country}
                 onChange={(e) => handleChange("country", e.target.value)}
+                disabled={isView}
                 className={inputClass}
               />
             </FormField>
@@ -376,18 +390,20 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
                 id="pincode"
                 value={formData.pincode}
                 onChange={(e) => handleChange("pincode", e.target.value)}
+                disabled={isView}
                 className={inputClass}
               />
             </FormField>
           </div>
 
-          {isEdit ? (
+          {isEdit || isView ? (
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
                 checked={formData.is_active}
                 onChange={(e) => handleChange("is_active", e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600"
+                disabled={isView}
+                className="rounded border-slate-300 text-indigo-600 disabled:cursor-not-allowed"
               />
               <span>Active partner</span>
             </label>
@@ -400,15 +416,17 @@ export default function PartnerModal({ open, partner, onClose, onSaved }) {
               onClick={onClose}
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {isView ? "Close" : "Cancel"}
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {submitting ? "Saving..." : isEdit ? "Save Changes" : "Create Partner"}
-            </button>
+            {!isView ? (
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {submitting ? "Saving..." : isEdit ? "Save Changes" : "Create Partner"}
+              </button>
+            ) : null}
           </div>
         </form>
       </div>
