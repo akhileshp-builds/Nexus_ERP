@@ -99,7 +99,38 @@ POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5432
 
 CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
+
+# Supabase Storage (Backend only — NEVER expose service_role key to frontend)
+SUPABASE_URL=https://zmykuurcydsunciiugbw.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=replace-with-new-supabase-service-role-key
+SUPABASE_STORAGE_BUCKET=company-logos
 ```
+
+### 5.1 Supabase Storage Setup (`company-logos` Bucket)
+
+1. Open your Supabase project (`zmykuurcydsunciiugbw`) in the Supabase Dashboard.
+2. Navigate to **Storage -> Buckets -> New bucket**.
+3. Enter bucket name **`company-logos`**.
+4. Set **Public bucket** enabled only if company logos are meant to be loaded directly via public URLs in `<img src="..." />` (or keep private and use signed URLs if logos must be restricted).
+5. Add your newly generated **service_role / secret key** to `backend/.env` as `SUPABASE_SERVICE_ROLE_KEY` (never commit `.env` or expose this key in `frontend/`).
+
+### 5.2 Image Upload Workflow
+
+- Frontend (`CompanyLogoUploader.jsx`) sends `FormData` (`logo` field) to `POST /api/v1/companies/logo/` without manually hardcoding `Content-Type: multipart/form-data`, allowing Axios/browser to set the multipart boundary.
+- Backend (`common/storage.py` & `companies/services.py`) validates image extension (`.png`, `.jpg`, `.jpeg`, `.webp`), MIME type, size (`<= 2 MB`), and Pillow image integrity, then uploads to `companies/{company_uuid}/logo/{unique_filename}` via the official `supabase` Python SDK.
+- Database updates (`logo_url` + `ActivityLog`) run inside `transaction.atomic()`, with compensation cleanup deleting the newly uploaded object if the database transaction fails, and removing the previous logo only after the replacement succeeds.
+
+### 5.3 Render Production Deployment Environment Variables
+
+On Render (backend Web Service -> **Environment**), configure:
+
+```text
+SUPABASE_URL=https://zmykuurcydsunciiugbw.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<your-new-supabase-service-role-key>
+SUPABASE_STORAGE_BUCKET=company-logos
+```
+
+Local `.env` files are not deployed to Render; all production secrets must be entered in Render's Environment settings.
 
 Create the Django project only if `manage.py` does not already exist:
 

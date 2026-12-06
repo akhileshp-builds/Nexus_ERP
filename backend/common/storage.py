@@ -2,13 +2,15 @@
 
 import logging
 import os
+from functools import lru_cache
 from typing import Optional
-from urllib.parse import quote
 
-import requests
+import httpx
 from django.conf import settings
 from PIL import Image, UnidentifiedImageError
 from rest_framework.exceptions import ValidationError
+from storage3.exceptions import StorageApiError
+from supabase import Client, create_client
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +53,52 @@ def validate_image_file(file_obj, *, field_name: str = "image") -> str:
     return ext
 
 
+def _get_supabase_config() -> tuple[str, str, str]:
+    supabase_url = getattr(settings, "SUPABASE_URL", "").rstrip("/")
+    service_key = (
+        getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "")
+        or getattr(settings, "SUPABASE_SECRET_KEY", "")
+    )
+    bucket = getattr(settings, "SUPABASE_STORAGE_BUCKET", "") or "company-logos"
+    if not supabase_url or not service_key:
+        raise ValidationError(
+            {"detail": ["Supabase Storage is not configured on the backend."]}
+        )
+    return supabase_url, service_key, bucket
+
+
+@lru_cache(maxsize=4)
+def _cached_supabase_client(supabase_url: str, service_key: str) -> Client:
+    return create_client(supabase_url, service_key)
+
+
+def get_supabase_client() -> tuple[Client, str, str]:
+    """Return a cached Supabase client along with base URL and configured bucket name."""
+    supabase_url, service_key, bucket = _get_supabase_config()
+    try:
+        client = _cached_supabase_client(supabase_url, service_key)
+    except Exception as exc:
+        logger.exception("Failed to initialize Supabase client")
+        raise ValidationError(
+            {"detail": ["Invalid Supabase Storage configuration or credentials."]}
+        ) from exc
+    return client, supabase_url, bucket
+
+
+def _map_storage_api_error(exc: StorageApiError, bucket: str) -> ValidationError:
+    status_code = getattr(exc, "status", None) or getattr(exc, "statusCode", None)
+    message = str(exc).lower()
+    if status_code in (401, 403) or "unauthorized" in message or "invalid jwt" in message:
+        return ValidationError(
+            {"detail": ["Supabase Storage authentication failed. Check backend credentials."]}
+        )
+    if status_code == 404 or "bucket" in message and "not found" in message:
+        return ValidationError(
+            {"detail": [f"Supabase Storage bucket '{bucket}' was not found."]}
+        )
+    return ValidationError({"detail": ["Supabase Storage rejected the image upload."]})
+
+
 def extract_supabase_object_path(public_url: str, bucket: str) -> Optional[str]:
     marker = f"/storage/v1/object/public/{bucket}/"
     if public_url and marker in public_url:
@@ -58,61 +106,81 @@ def extract_supabase_object_path(public_url: str, bucket: str) -> Optional[str]:
     return None
 
 
-def delete_supabase_object(object_path: str) -> None:
-    supabase_url = getattr(settings, "SUPABASE_URL", "").rstrip("/")
-    service_key = getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = getattr(settings, "SUPABASE_STORAGE_BUCKET", "nexus-erp")
-    if not supabase_url or not service_key or not object_path:
-        return
-
-    delete_url = f"{supabase_url}/storage/v1/object/{bucket}/{quote(object_path, safe='/')}"
+@lru_cache(maxsize=8)
+def _is_bucket_public(supabase_url: str, service_key: str, bucket: str) -> bool:
     try:
-        requests.delete(
-            delete_url,
-            headers={
-                "Authorization": f"Bearer {service_key}",
-                "apikey": service_key,
-            },
-            timeout=10,
-        )
-    except requests.RequestException:
-        logger.warning("Failed to remove previous Supabase object: %s", object_path)
+        client = _cached_supabase_client(supabase_url, service_key)
+        bucket_info = client.storage.get_bucket(bucket)
+        is_public = getattr(bucket_info, "public", None)
+        if isinstance(is_public, bool):
+            return is_public
+    except Exception:
+        logger.debug("Could not inspect public status for bucket %s", bucket)
+    return True
+
+
+def resolve_supabase_object_url(stored_url: str, *, expires_in: int = 3600) -> str:
+    """Return a browser-loadable URL (signed URL for private buckets, public URL otherwise)."""
+    if not stored_url:
+        return ""
+    try:
+        supabase_url, service_key, bucket = _get_supabase_config()
+    except ValidationError:
+        return stored_url
+
+    object_path = extract_supabase_object_path(stored_url, bucket)
+    if not object_path:
+        return stored_url
+
+    if _is_bucket_public(supabase_url, service_key, bucket):
+        return stored_url
+
+    try:
+        client = _cached_supabase_client(supabase_url, service_key)
+        signed = client.storage.from_(bucket).create_signed_url(object_path, expires_in)
+        if isinstance(signed, dict):
+            return signed.get("signedURL") or signed.get("signedUrl") or stored_url
+    except Exception:
+        logger.warning("Failed to create signed URL for %s", object_path)
+    return stored_url
+
+
+def delete_supabase_object(object_path: str) -> None:
+    if not object_path:
+        return
+    try:
+        client, _, bucket = get_supabase_client()
+        client.storage.from_(bucket).remove([object_path])
+    except Exception:
+        logger.warning("Failed to remove Supabase storage object: %s", object_path)
 
 
 def upload_image_to_supabase(*, file_obj, object_path: str) -> str:
     """Upload validated image bytes to Supabase Storage and return its public URL."""
-    supabase_url = getattr(settings, "SUPABASE_URL", "").rstrip("/")
-    service_key = getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = getattr(settings, "SUPABASE_STORAGE_BUCKET", "nexus-erp")
-
-    if not supabase_url or not service_key:
-        raise ValidationError(
-            {"detail": ["Supabase Storage is not configured on the backend."]}
-        )
-
-    upload_url = f"{supabase_url}/storage/v1/object/{bucket}/{quote(object_path, safe='/')}"
+    client, supabase_url, bucket = get_supabase_client()
     content_type = getattr(file_obj, "content_type", None) or "application/octet-stream"
 
     try:
-        response = requests.post(
-            upload_url,
-            headers={
-                "Authorization": f"Bearer {service_key}",
-                "apikey": service_key,
-                "Content-Type": content_type,
-                "x-upsert": "true",
+        file_obj.seek(0)
+        file_bytes = file_obj.read()
+        client.storage.from_(bucket).upload(
+            path=object_path,
+            file=file_bytes,
+            file_options={
+                "content-type": content_type,
+                "upsert": "true",
             },
-            data=file_obj.read(),
-            timeout=15,
         )
-    except requests.RequestException as exc:
-        logger.exception("Supabase Storage upload request failed")
+    except StorageApiError as exc:
+        logger.error("Supabase Storage API error (%s): %s", getattr(exc, "status", None), exc)
+        raise _map_storage_api_error(exc, bucket) from exc
+    except (httpx.RequestError, OSError) as exc:
+        logger.exception("Supabase Storage network request failed")
         raise ValidationError({"detail": ["Failed to reach Supabase Storage."]}) from exc
-
-    if response.status_code not in (200, 201):
-        logger.error(
-            "Supabase Storage upload failed (%s): %s", response.status_code, response.text
-        )
-        raise ValidationError({"detail": ["Supabase Storage rejected the image upload."]})
+    except ValidationError:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected Supabase Storage upload failure")
+        raise ValidationError({"detail": ["Supabase Storage rejected the image upload."]}) from exc
 
     return f"{supabase_url}/storage/v1/object/public/{bucket}/{object_path}"

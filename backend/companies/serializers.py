@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
 
+from common.storage import resolve_supabase_object_url
+
 from .models import Company, CompanyUser
 
 User = get_user_model()
@@ -30,6 +32,12 @@ class CompanySerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "logo_url", "is_active", "created_at", "updated_at"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if data.get("logo_url"):
+            data["logo_url"] = resolve_supabase_object_url(data["logo_url"])
+        return data
 
     def validate_name(self, value: str) -> str:
         cleaned = value.strip()

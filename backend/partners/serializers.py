@@ -64,4 +64,30 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"partner_code": ["A partner with this code already exists in this company."]}
                 )
+
+        partner_type = attrs.get(
+            "partner_type",
+            self.instance.partner_type if self.instance else None,
+        )
+        if partner_type == BusinessPartner.PartnerType.CUSTOMER:
+            requested_balance_type = attrs.get("balance_type")
+            if (
+                requested_balance_type is not None
+                and requested_balance_type != BusinessPartner.BalanceType.DEBIT
+            ):
+                raise serializers.ValidationError(
+                    {"balance_type": ["Customer balance type must be DEBIT (Dr)."]}
+                )
+            attrs["balance_type"] = BusinessPartner.BalanceType.DEBIT
+        elif partner_type == BusinessPartner.PartnerType.SUPPLIER:
+            requested_balance_type = attrs.get("balance_type")
+            if (
+                requested_balance_type is not None
+                and requested_balance_type != BusinessPartner.BalanceType.CREDIT
+            ):
+                raise serializers.ValidationError(
+                    {"balance_type": ["Supplier balance type must be CREDIT (Cr)."]}
+                )
+            attrs["balance_type"] = BusinessPartner.BalanceType.CREDIT
+
         return attrs
