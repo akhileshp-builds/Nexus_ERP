@@ -14,11 +14,7 @@ const companyService = {
   async uploadLogo(file) {
     const formData = new FormData();
     formData.append("logo", file);
-    const res = await api.post("/companies/logo/", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    const res = await api.post("/companies/logo/", formData);
     return res.data?.data;
   },
 };

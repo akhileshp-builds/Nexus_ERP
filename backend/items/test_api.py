@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from activity_logs.models import ActivityLog
+from common.storage import _cached_supabase_client
 from companies.models import Company, CompanyUser
 
 from .models import Item, Unit
@@ -197,11 +198,13 @@ class ItemMasterAPITests(APITestCase):
         SUPABASE_SERVICE_ROLE_KEY="test-service-key",
         SUPABASE_STORAGE_BUCKET="nexus-erp",
     )
-    @patch("common.storage.requests.post")
-    def test_item_image_upload_to_supabase_and_validation(self, mock_post):
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_post.return_value = mock_resp
+    @patch("common.storage.create_client")
+    def test_item_image_upload_to_supabase_and_validation(self, mock_create_client):
+        _cached_supabase_client.cache_clear()
+        mock_bucket = MagicMock()
+        mock_client = MagicMock()
+        mock_client.storage.from_.return_value = mock_bucket
+        mock_create_client.return_value = mock_client
 
         item = Item.objects.create(
             company=self.company_a,

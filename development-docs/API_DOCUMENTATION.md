@@ -218,25 +218,42 @@ Ledger request fields:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/v1/partners/` | List partners |
+| GET | `/api/v1/partners/` | List partners (paginated, searchable, filterable) |
 | POST | `/api/v1/partners/` | Create partner |
 | GET | `/api/v1/partners/{id}/` | Retrieve partner |
-| PATCH | `/api/v1/partners/{id}/` | Update partner |
-| DELETE | `/api/v1/partners/{id}/` | Deactivate partner |
+| PUT | `/api/v1/partners/{id}/` | Full update partner |
+| PATCH | `/api/v1/partners/{id}/` | Partial update partner |
+| DELETE | `/api/v1/partners/{id}/` | Soft deactivate partner (`is_active=false`) |
+| POST | `/api/v1/partners/{id}/activate/` | Reactivate partner (`is_active=true`) |
+| POST | `/api/v1/partners/{id}/deactivate/` | Soft deactivate partner (`is_active=false`) |
+
+Query parameters:
+
+```text
+page
+page_size
+search        # matches name, partner_code, email, city
+partner_type  # CUSTOMER, SUPPLIER, BOTH
+is_active     # true, false
+ordering      # name, partner_code, created_at
+```
 
 Partner request fields:
 
 ```json
 {
-  "partner_type": "Customer",
+  "partner_code": "CUST-001",
   "name": "Sample Customer",
-  "code": "CUST-001",
+  "partner_type": "CUSTOMER",
   "email": "customer@example.com",
   "phone": "1234567890",
-  "billing_address": "Billing address",
-  "shipping_address": "Shipping address",
-  "tax_number": "TAX-001",
+  "address": "100 Main Street",
+  "city": "Pune",
+  "state": "Maharashtra",
+  "country": "India",
+  "pincode": "411001",
   "opening_balance": "0.0000",
+  "balance_type": "DEBIT",
   "is_active": true
 }
 ```

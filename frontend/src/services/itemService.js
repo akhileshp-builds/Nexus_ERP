@@ -32,11 +32,7 @@ const itemService = {
   async uploadImage(id, file) {
     const formData = new FormData();
     formData.append("image", file);
-    const res = await api.post(`/items/${id}/image/`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    const res = await api.post(`/items/${id}/image/`, formData);
     return res.data?.data;
   },
 };
