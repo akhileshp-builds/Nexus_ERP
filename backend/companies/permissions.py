@@ -22,6 +22,9 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "reports:view",
         "sales:create",
         "purchases:create",
+        "purchases:view",
+        "payments:create",
+        "payments:view",
         "accounting:post",
     ],
     CompanyUser.Role.ACCOUNTANT: [
@@ -37,6 +40,9 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "activity_logs:view",
         "reports:view",
         "accounting:post",
+        "purchases:view",
+        "payments:create",
+        "payments:view",
     ],
     CompanyUser.Role.SALES: [
         "company:view",
@@ -45,6 +51,8 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "account_groups:view",
         "ledgers:view",
         "sales:create",
+        "purchases:view",
+        "payments:view",
     ],
     CompanyUser.Role.PURCHASE: [
         "company:view",
@@ -53,6 +61,9 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "account_groups:view",
         "ledgers:view",
         "purchases:create",
+        "purchases:view",
+        "payments:create",
+        "payments:view",
     ],
     CompanyUser.Role.VIEWER: [
         "company:view",
@@ -60,6 +71,8 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "items:view",
         "account_groups:view",
         "ledgers:view",
+        "purchases:view",
+        "payments:view",
     ],
 }
 
