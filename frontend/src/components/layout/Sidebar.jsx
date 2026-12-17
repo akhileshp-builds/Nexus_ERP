@@ -6,6 +6,7 @@ import {
   Handshake,
   LayoutDashboard,
   Package,
+  Wallet,
   ShoppingCart,
   ShieldCheck,
   UserCog,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { to: "/ledgers", label: "Ledgers", icon: BookOpen, permission: "ledgers:view" },
   { to: "/partners", label: "Business Partners", icon: Handshake, permission: "partners:view" },
   { to: "/purchases", label: "Purchases", icon: ShoppingCart, permission: "purchases:view" },
+  { to: "/payments", label: "Supplier Payments", icon: Wallet, permission: "payments:view" },
   { to: "/activity-logs", label: "Activity Logs", icon: Activity, permission: "activity_logs:view" },
   { to: "/profile", label: "Account & Security", icon: UserCog, permission: null },
 ];
