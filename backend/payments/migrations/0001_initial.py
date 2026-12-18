@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     initial = True
     dependencies = [
-        ("accounts", "0001_initial"),
+        ("accounts", "0002_ledger_ledger_uq_ledgers_company_code"),
         ("companies", "0002_initial"),
         ("partners", "0001_initial"),
         ("purchases", "0001_initial"),

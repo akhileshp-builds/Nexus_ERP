@@ -22,6 +22,8 @@ def create_payment(*, company, validated_data: dict) -> Payment:
 @transaction.atomic
 def update_payment(*, payment: Payment, company, validated_data: dict) -> Payment:
     payment = Payment.objects.select_for_update().get(pk=payment.pk, company=company)
+    if payment.status != Payment.Status.DRAFT:
+        raise ValidationError({"detail": ["Only draft supplier payments can be edited."]})
     allocations = validated_data.pop("allocations", None)
     for field, value in validated_data.items():
         setattr(payment, field, value)
@@ -69,8 +71,12 @@ def _validate_allocations(*, payment: Payment, company, allocations: list) -> No
         if purchase.payment_method != Purchase.PaymentMethod.CREDIT:
             errors.append(f"Invoice {purchase.invoice_number} is not a credit purchase.")
             continue
+        if purchase.status != Purchase.Status.POSTED:
+            errors.append(f"Invoice {purchase.invoice_number} must be posted before allocating a payment.")
+            continue
         already_allocated = PaymentAllocation.objects.filter(
             purchase=purchase,
+            payment__status__in=(Payment.Status.DRAFT, Payment.Status.POSTED),
         ).exclude(payment=payment).aggregate(total=Sum("amount"))["total"] or Decimal("0.0000")
         remaining = purchase.total - already_allocated
         if amount > remaining:

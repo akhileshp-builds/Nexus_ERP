@@ -16,6 +16,14 @@ const paymentService = {
   async remove(id) {
     return api.delete(`/payments/${id}/`);
   },
+  async post(id) {
+    const res = await api.post(`/payments/${id}/post/`);
+    return res.data?.data;
+  },
+  async reverse(id) {
+    const res = await api.post(`/payments/${id}/reverse/`);
+    return res.data?.data;
+  },
 };
 
 export default paymentService;

@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "accounts",
     "purchases",
     "payments",
+    "accounting",
     "activity_logs",
 ]
 

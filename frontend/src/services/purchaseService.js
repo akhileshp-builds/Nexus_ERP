@@ -16,6 +16,14 @@ const purchaseService = {
   async remove(id) {
     return api.delete(`/purchases/${id}/`);
   },
+  async post(id) {
+    const res = await api.post(`/purchases/${id}/post/`);
+    return res.data?.data;
+  },
+  async reverse(id) {
+    const res = await api.post(`/purchases/${id}/reverse/`);
+    return res.data?.data;
+  },
 };
 
 export default purchaseService;

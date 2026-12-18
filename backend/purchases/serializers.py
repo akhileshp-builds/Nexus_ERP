@@ -9,6 +9,7 @@ from items.models import Item
 from partners.models import BusinessPartner
 
 from .models import Purchase, PurchaseItem
+from accounting.models import JournalEntry
 
 
 class PurchaseItemSerializer(serializers.ModelSerializer):
@@ -33,14 +34,22 @@ class PurchaseSerializer(serializers.ModelSerializer):
         queryset=Ledger.objects.all(), required=False, allow_null=True
     )
     payment_ledger_detail = serializers.SerializerMethodField()
+    purchase_ledger = serializers.PrimaryKeyRelatedField(
+        queryset=Ledger.objects.all(), required=False, allow_null=True
+    )
+    purchase_ledger_detail = serializers.SerializerMethodField()
+    journal_entry_detail = serializers.SerializerMethodField()
     lines = PurchaseItemSerializer(many=True)
 
     class Meta:
         model = Purchase
         fields = ["id", "company_id", "supplier", "supplier_detail", "invoice_number",
                   "purchase_date", "payment_method", "payment_ledger", "payment_ledger_detail",
-                  "lines", "subtotal", "total", "notes", "created_at", "updated_at"]
-        read_only_fields = ["id", "company_id", "subtotal", "total", "created_at", "updated_at"]
+                  "purchase_ledger", "purchase_ledger_detail", "lines", "subtotal", "total",
+                  "status", "posted_at", "reversed_at", "journal_entry_detail", "notes",
+                  "created_at", "updated_at"]
+        read_only_fields = ["id", "company_id", "subtotal", "total", "status", "posted_at",
+                            "reversed_at", "journal_entry_detail", "created_at", "updated_at"]
 
     def get_supplier_detail(self, obj):
         return {"id": str(obj.supplier_id), "partner_code": obj.supplier.partner_code,
@@ -52,11 +61,31 @@ class PurchaseSerializer(serializers.ModelSerializer):
         return {"id": str(obj.payment_ledger_id), "ledger_code": obj.payment_ledger.ledger_code,
                 "ledger_name": obj.payment_ledger.ledger_name}
 
+    def get_purchase_ledger_detail(self, obj):
+        if not obj.purchase_ledger_id:
+            return None
+        return {"id": str(obj.purchase_ledger_id), "ledger_code": obj.purchase_ledger.ledger_code,
+                "ledger_name": obj.purchase_ledger.ledger_name}
+
+    def get_journal_entry_detail(self, obj):
+        try:
+            entry = obj.journal_entry
+        except JournalEntry.DoesNotExist:
+            return None
+        try:
+            reversal = entry.reversal_entry
+        except JournalEntry.DoesNotExist:
+            reversal = None
+        return {"id": str(entry.id), "entry_number": entry.entry_number,
+                "entry_type": entry.entry_type,
+                "reversal_entry_number": reversal.entry_number if reversal else None}
+
     def validate(self, attrs):
         company = self.context["company"]
         supplier = attrs.get("supplier", getattr(self.instance, "supplier", None))
         method = attrs.get("payment_method", getattr(self.instance, "payment_method", None))
         ledger = attrs.get("payment_ledger", getattr(self.instance, "payment_ledger", None))
+        purchase_ledger = attrs.get("purchase_ledger", getattr(self.instance, "purchase_ledger", None))
         invoice_number = attrs.get("invoice_number", getattr(self.instance, "invoice_number", None))
         lines = attrs.get("lines")
         errors = {}
@@ -66,10 +95,17 @@ class PurchaseSerializer(serializers.ModelSerializer):
         if method in (Purchase.PaymentMethod.CASH, Purchase.PaymentMethod.BANK):
             if not ledger:
                 errors["payment_ledger"] = ["A cash or bank ledger is required for this payment method."]
-            elif ledger.company_id != company.id:
-                errors["payment_ledger"] = ["Selected ledger does not belong to this company."]
+            elif (ledger.company_id != company.id or not ledger.is_active or not ledger.account_group.is_active
+                  or ledger.account_group.group_type != "Asset"):
+                errors["payment_ledger"] = ["Select an active Asset ledger belonging to this company."]
         elif method == Purchase.PaymentMethod.CREDIT and ledger:
             errors["payment_ledger"] = ["Credit purchases cannot have a payment ledger."]
+        if purchase_ledger and (
+            purchase_ledger.company_id != company.id or not purchase_ledger.is_active
+            or not purchase_ledger.account_group.is_active
+            or purchase_ledger.account_group.group_type != "Expense"
+        ):
+            errors["purchase_ledger"] = ["Select an active Expense ledger belonging to this company."]
         if invoice_number:
             qs = Purchase.objects.filter(company=company, invoice_number__iexact=invoice_number.strip())
             if self.instance:
@@ -117,6 +153,11 @@ class PurchaseSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        instance = Purchase.objects.select_for_update().get(
+            pk=instance.pk, company=self.context["company"]
+        )
+        if instance.status != Purchase.Status.DRAFT:
+            raise serializers.ValidationError({"detail": ["Only draft purchases can be edited."]})
         lines_data = validated_data.pop("lines", None)
         for key, value in validated_data.items():
             setattr(instance, key, value)
