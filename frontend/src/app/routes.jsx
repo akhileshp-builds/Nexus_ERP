@@ -18,6 +18,7 @@ import PaymentsPage from "../features/payments/pages/PaymentsPage.jsx";
 import AccountingPage from "../features/accounting/pages/AccountingPage.jsx";
 import SalesPage from "../features/sales/pages/SalesPage.jsx";
 import ReceiptsPage from "../features/receipts/pages/ReceiptsPage.jsx";
+import DashboardPage from "../features/dashboard/pages/DashboardPage.jsx";
 import useAuth from "../hooks/useAuth.js";
 import useCompany from "../hooks/useCompany.js";
 
@@ -79,7 +80,7 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<DashboardOverview />} />
+          <Route path="/" element={<DashboardPage />} />
           <Route path="/company" element={<CompanyProfilePage />} />
           <Route path="/company/edit" element={<EditCompanyPage />} />
           <Route path="/company-users" element={<CompanyUsersPage />} />
