@@ -1,5 +1,8 @@
 from rest_framework import status, viewsets
 from rest_framework.exceptions import ValidationError
+from rest_framework.decorators import action
+from accounting.permissions import CanPostAccounting
+from accounting.customer_services import post_receipt, reverse_customer_transaction
 from common.responses import success_response
 from sales.permissions import CanManageSales
 from .models import Receipt
@@ -42,3 +45,13 @@ class ReceiptViewSet(viewsets.ModelViewSet):
             raise ValidationError("Only draft receipts can be deleted.")
         receipt.delete()
         return success_response({"deleted": True})
+
+    @action(detail=True, methods=["post"], permission_classes=[CanPostAccounting])
+    def post(self, request, pk=None):
+        receipt, _ = post_receipt(receipt_id=self.get_object().pk, company=request.active_company, user=request.user)
+        return success_response(self.get_serializer(receipt).data)
+
+    @action(detail=True, methods=["post"], permission_classes=[CanPostAccounting])
+    def reverse(self, request, pk=None):
+        receipt, _ = reverse_customer_transaction(receipt_id=self.get_object().pk, company=request.active_company, user=request.user)
+        return success_response(self.get_serializer(receipt).data)

@@ -30,6 +30,8 @@ class JournalEntry(models.Model):
         "payments.Payment", null=True, blank=True, on_delete=models.PROTECT,
         related_name="journal_entry",
     )
+    source_sale = models.OneToOneField("sales.Sale", null=True, blank=True, on_delete=models.PROTECT, related_name="journal_entry")
+    source_receipt = models.OneToOneField("receipts.Receipt", null=True, blank=True, on_delete=models.PROTECT, related_name="journal_entry")
     reversal_of = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.PROTECT,
         related_name="reversal_entry",
@@ -47,9 +49,11 @@ class JournalEntry(models.Model):
             models.UniqueConstraint(fields=["company", "entry_number"], name="uq_je_company_number"),
             models.CheckConstraint(
                 condition=(
-                    Q(source_purchase__isnull=False, source_payment__isnull=True, reversal_of__isnull=True)
-                    | Q(source_purchase__isnull=True, source_payment__isnull=False, reversal_of__isnull=True)
-                    | Q(source_purchase__isnull=True, source_payment__isnull=True, reversal_of__isnull=False)
+                    Q(source_purchase__isnull=False, source_payment__isnull=True, source_sale__isnull=True, source_receipt__isnull=True, reversal_of__isnull=True)
+                    | Q(source_purchase__isnull=True, source_payment__isnull=False, source_sale__isnull=True, source_receipt__isnull=True, reversal_of__isnull=True)
+                    | Q(source_purchase__isnull=True, source_payment__isnull=True, source_sale__isnull=False, source_receipt__isnull=True, reversal_of__isnull=True)
+                    | Q(source_purchase__isnull=True, source_payment__isnull=True, source_sale__isnull=True, source_receipt__isnull=False, reversal_of__isnull=True)
+                    | Q(source_purchase__isnull=True, source_payment__isnull=True, source_sale__isnull=True, source_receipt__isnull=True, reversal_of__isnull=False)
                 ),
                 name="ck_je_single_source",
             ),

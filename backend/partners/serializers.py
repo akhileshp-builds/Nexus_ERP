@@ -12,6 +12,7 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
         queryset=Ledger.objects.all(), required=False, allow_null=True
     )
     supplier_ledger_detail = serializers.SerializerMethodField()
+    customer_ledger = serializers.PrimaryKeyRelatedField(queryset=Ledger.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = BusinessPartner
@@ -23,6 +24,7 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
             "partner_type",
             "supplier_ledger",
             "supplier_ledger_detail",
+            "customer_ledger",
             "email",
             "phone",
             "address",
@@ -83,6 +85,17 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
             "partner_type",
             self.instance.partner_type if self.instance else None,
         )
+        customer_ledger = attrs.get("customer_ledger", self.instance.customer_ledger if self.instance else None)
+        if customer_ledger:
+            if (partner_type not in (BusinessPartner.PartnerType.CUSTOMER, BusinessPartner.PartnerType.BOTH)
+                    or customer_ledger.company_id != company.id or not customer_ledger.is_active
+                    or not customer_ledger.account_group.is_active
+                    or customer_ledger.account_group.group_type != AccountGroup.GroupType.ASSET):
+                raise serializers.ValidationError({"customer_ledger": ["Select an active asset ledger for a customer in this company."]})
+        if self.instance and customer_ledger != self.instance.customer_ledger:
+            from accounting.models import JournalLine
+            if JournalLine.objects.filter(partner=self.instance).exists():
+                raise serializers.ValidationError({"customer_ledger": ["Cannot change a posted partner ledger."]})
         supplier_ledger = attrs.get(
             "supplier_ledger", self.instance.supplier_ledger if self.instance else None
         )

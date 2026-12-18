@@ -31,10 +31,12 @@ class JournalEntrySerializer(serializers.ModelSerializer):
     credit_total = serializers.DecimalField(max_digits=18, decimal_places=4, read_only=True)
     source_purchase_id = serializers.UUIDField(source="source_purchase.id", read_only=True, allow_null=True)
     source_payment_id = serializers.UUIDField(source="source_payment.id", read_only=True, allow_null=True)
+    source_sale_id = serializers.UUIDField(source="source_sale.id", read_only=True, allow_null=True)
+    source_receipt_id = serializers.UUIDField(source="source_receipt.id", read_only=True, allow_null=True)
     reversal_of_id = serializers.UUIDField(source="reversal_of.id", read_only=True, allow_null=True)
 
     class Meta:
         model = JournalEntry
         fields = ["id", "company_id", "entry_number", "entry_date", "description", "entry_type",
-                  "source_purchase_id", "source_payment_id", "reversal_of_id", "debit_total",
+                  "source_purchase_id", "source_payment_id", "source_sale_id", "source_receipt_id", "reversal_of_id", "debit_total",
                   "credit_total", "lines", "created_at"]
