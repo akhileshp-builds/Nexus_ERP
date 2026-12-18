@@ -2,7 +2,6 @@ import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import FormField from "../../../components/forms/FormField.jsx";
 import useNotification from "../../../hooks/useNotification.js";
-import ledgerService from "../../../services/ledgerService.js";
 import { extractApiError } from "../../../services/api.js";
 import partnerService from "../services/partnerService.js";
 
@@ -33,7 +32,6 @@ const INITIAL_FORM = {
   pincode: "",
   opening_balance: "0.0000",
   balance_type: "DEBIT",
-  supplier_ledger: "",
   is_active: true,
 };
 
@@ -47,22 +45,6 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loadingCode, setLoadingCode] = useState(false);
-  const [supplierLedgers, setSupplierLedgers] = useState([]);
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    ledgerService.list({ page_size: 100, is_active: "true" }).then((data) => {
-      if (!cancelled) {
-        setSupplierLedgers((data?.results || []).filter(
-          (ledger) => ledger.account_group_detail?.group_type === "Liability"
-        ));
-      }
-    }).catch(() => {
-      if (!cancelled) setSupplierLedgers([]);
-    });
-    return () => { cancelled = true; };
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +66,6 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
         pincode: partner.pincode || "",
         opening_balance: partner.opening_balance ?? "0.0000",
         balance_type: getBalanceTypeForPartnerType(normalizedType),
-        supplier_ledger: partner.supplier_ledger || "",
         is_active: Boolean(partner.is_active),
       });
       setLoadingCode(false);
@@ -126,7 +107,6 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
       const next = { ...prev, [field]: value };
       if (field === "partner_type") {
         next.balance_type = getBalanceTypeForPartnerType(value);
-        if (value !== "SUPPLIER") next.supplier_ledger = "";
       }
       return next;
     });
@@ -185,7 +165,6 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
       pincode: formData.pincode.trim(),
       opening_balance: String(formData.opening_balance).trim() || "0.0000",
       balance_type: getBalanceTypeForPartnerType(formData.partner_type),
-      supplier_ledger: formData.partner_type === "SUPPLIER" ? formData.supplier_ledger : null,
       is_active: formData.is_active,
     };
 
@@ -361,42 +340,6 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
                 ))}
               </select>
             </FormField>
-
-            {formData.partner_type === "SUPPLIER" ? (
-              <div className="sm:col-span-2">
-                <FormField
-                  label="Supplier Ledger"
-                  name="supplier_ledger"
-                  error={errors.supplier_ledger}
-                  helpText="Choose a ledger in a Liability account group. Posting supplier purchases and payments uses this ledger."
-                >
-                  <select
-                    id="supplier_ledger"
-                    value={formData.supplier_ledger}
-                    onChange={(e) => handleChange("supplier_ledger", e.target.value)}
-                    disabled={isView}
-                    className={inputClass}
-                  >
-                    <option value="">Select supplier ledger</option>
-                    {supplierLedgers.map((ledger) => (
-                      <option key={ledger.id} value={ledger.id}>
-                        {ledger.ledger_code} · {ledger.ledger_name}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-                {!formData.supplier_ledger && !isView ? (
-                  <p className="mt-1 text-xs text-amber-700">
-                    Assign a Liability ledger before posting purchases or payments for this supplier.
-                  </p>
-                ) : null}
-                {isView && partner?.supplier_ledger_detail ? (
-                  <p className="mt-1 text-xs text-slate-500">
-                    {partner.supplier_ledger_detail.ledger_code} · {partner.supplier_ledger_detail.ledger_name}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
 
             <div className="sm:col-span-2">
               <FormField label="Address" name="address" error={errors.address}>

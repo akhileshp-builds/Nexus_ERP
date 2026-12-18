@@ -1,17 +1,11 @@
 from decimal import Decimal
 from rest_framework import serializers
 
-from accounts.models import AccountGroup, Ledger
-
 from .models import BusinessPartner
 
 
 class BusinessPartnerSerializer(serializers.ModelSerializer):
     company_id = serializers.UUIDField(source="company.id", read_only=True)
-    supplier_ledger = serializers.PrimaryKeyRelatedField(
-        queryset=Ledger.objects.all(), required=False, allow_null=True
-    )
-    supplier_ledger_detail = serializers.SerializerMethodField()
 
     class Meta:
         model = BusinessPartner
@@ -21,8 +15,6 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
             "partner_code",
             "name",
             "partner_type",
-            "supplier_ledger",
-            "supplier_ledger_detail",
             "email",
             "phone",
             "address",
@@ -36,13 +28,7 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "company_id", "supplier_ledger_detail", "created_at", "updated_at"]
-
-    def get_supplier_ledger_detail(self, obj):
-        if not obj.supplier_ledger_id:
-            return None
-        return {"id": str(obj.supplier_ledger_id), "ledger_code": obj.supplier_ledger.ledger_code,
-                "ledger_name": obj.supplier_ledger.ledger_name}
+        read_only_fields = ["id", "company_id", "created_at", "updated_at"]
 
     def validate_name(self, value: str) -> str:
         cleaned = value.strip()
@@ -83,30 +69,6 @@ class BusinessPartnerSerializer(serializers.ModelSerializer):
             "partner_type",
             self.instance.partner_type if self.instance else None,
         )
-        supplier_ledger = attrs.get(
-            "supplier_ledger", self.instance.supplier_ledger if self.instance else None
-        )
-        if supplier_ledger:
-            if partner_type not in (BusinessPartner.PartnerType.SUPPLIER, BusinessPartner.PartnerType.BOTH):
-                raise serializers.ValidationError(
-                    {"supplier_ledger": ["A supplier ledger can only be assigned to a supplier."]}
-                )
-            if (supplier_ledger.company_id != company.id or not supplier_ledger.is_active
-                    or not supplier_ledger.account_group.is_active):
-                raise serializers.ValidationError(
-                    {"supplier_ledger": ["Select an active ledger belonging to this company."]}
-                )
-            if supplier_ledger.account_group.group_type != AccountGroup.GroupType.LIABILITY:
-                raise serializers.ValidationError(
-                    {"supplier_ledger": ["Supplier ledger must belong to a Liability account group."]}
-                )
-        if self.instance and supplier_ledger != self.instance.supplier_ledger:
-            from accounting.models import JournalLine
-
-            if JournalLine.objects.filter(partner=self.instance).exists():
-                raise serializers.ValidationError(
-                    {"supplier_ledger": ["Cannot change the supplier ledger after posting journal entries."]}
-                )
         if partner_type == BusinessPartner.PartnerType.CUSTOMER:
             requested_balance_type = attrs.get("balance_type")
             if (
