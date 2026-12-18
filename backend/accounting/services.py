@@ -37,10 +37,10 @@ def _validate_ledger(ledger, company, expected_group_type, field_name, *, requir
 
 
 def create_journal_entry(*, company, entry_date, description, lines, user,
-                         source_purchase=None, source_payment=None, reversal_of=None,
+                         source_purchase=None, source_payment=None, source_sale=None, source_receipt=None, reversal_of=None,
                          entry_type=JournalEntry.EntryType.POSTING):
     """Create an immutable entry after validating every line and the total balance."""
-    if sum((bool(source_purchase), bool(source_payment), bool(reversal_of))) != 1:
+    if sum(map(bool, (source_purchase, source_payment, source_sale, source_receipt, reversal_of))) != 1:
         raise ValidationError("A journal entry must have exactly one source or reversal reference.")
     if len(lines) < 2:
         raise ValidationError("A journal entry must contain at least two lines.")
@@ -84,6 +84,8 @@ def create_journal_entry(*, company, entry_date, description, lines, user,
         entry_type=entry_type,
         source_purchase=source_purchase,
         source_payment=source_payment,
+        source_sale=source_sale,
+        source_receipt=source_receipt,
         reversal_of=reversal_of,
         created_by=user,
     )

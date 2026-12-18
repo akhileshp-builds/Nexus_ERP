@@ -1,4 +1,8 @@
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from accounting.permissions import CanPostAccounting
+from accounting.customer_services import post_sale, reverse_customer_transaction
 
 from common.responses import success_response
 
@@ -33,6 +37,8 @@ class SaleViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
         instance = self.get_object()
+        if instance.status != Sale.Status.DRAFT:
+            raise ValidationError("Only draft sales can be edited.")
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         return success_response(self.get_serializer(serializer.save()).data)
@@ -46,5 +52,17 @@ class SaleViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        if instance.status != Sale.Status.DRAFT:
+            raise ValidationError("Only draft sales can be deleted.")
         instance.delete()
         return success_response({"deleted": True})
+
+    @action(detail=True, methods=["post"], permission_classes=[CanPostAccounting])
+    def post(self, request, pk=None):
+        sale, _ = post_sale(sale_id=self.get_object().pk, company=request.active_company, user=request.user)
+        return success_response(self.get_serializer(sale).data)
+
+    @action(detail=True, methods=["post"], permission_classes=[CanPostAccounting])
+    def reverse(self, request, pk=None):
+        sale, _ = reverse_customer_transaction(sale_id=self.get_object().pk, company=request.active_company, user=request.user)
+        return success_response(self.get_serializer(sale).data)

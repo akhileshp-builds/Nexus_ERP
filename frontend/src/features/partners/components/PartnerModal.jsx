@@ -34,6 +34,7 @@ const INITIAL_FORM = {
   opening_balance: "0.0000",
   balance_type: "DEBIT",
   supplier_ledger: "",
+  customer_ledger: "",
   is_active: true,
 };
 
@@ -48,12 +49,14 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
   const [submitting, setSubmitting] = useState(false);
   const [loadingCode, setLoadingCode] = useState(false);
   const [supplierLedgers, setSupplierLedgers] = useState([]);
+  const [customerLedgers, setCustomerLedgers] = useState([]);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     ledgerService.list({ page_size: 100, is_active: "true" }).then((data) => {
       if (!cancelled) {
+        setCustomerLedgers((data?.results || []).filter((ledger) => ledger.account_group_detail?.group_type === "Asset"));
         setSupplierLedgers((data?.results || []).filter(
           (ledger) => ledger.account_group_detail?.group_type === "Liability"
         ));
@@ -85,6 +88,7 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
         opening_balance: partner.opening_balance ?? "0.0000",
         balance_type: getBalanceTypeForPartnerType(normalizedType),
         supplier_ledger: partner.supplier_ledger || "",
+        customer_ledger: partner.customer_ledger || "",
         is_active: Boolean(partner.is_active),
       });
       setLoadingCode(false);
@@ -186,6 +190,7 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
       opening_balance: String(formData.opening_balance).trim() || "0.0000",
       balance_type: getBalanceTypeForPartnerType(formData.partner_type),
       supplier_ledger: formData.partner_type === "SUPPLIER" ? formData.supplier_ledger : null,
+      customer_ledger: formData.partner_type === "CUSTOMER" ? formData.customer_ledger || null : null,
       is_active: formData.is_active,
     };
 
@@ -362,6 +367,10 @@ export default function PartnerModal({ open, partner, viewOnly = false, onClose,
               </select>
             </FormField>
 
+            {formData.partner_type === "CUSTOMER" && <div className="sm:col-span-2"><FormField label="Customer receivable ledger" name="customer_ledger" error={errors.customer_ledger}>
+              <select id="customer_ledger" className={inputClass} disabled={isView} value={formData.customer_ledger} onChange={(e) => handleChange("customer_ledger", e.target.value)}>
+                <option value="">Select asset ledger</option>{customerLedgers.map((l) => <option key={l.id} value={l.id}>{l.ledger_code} · {l.ledger_name}</option>)}
+              </select></FormField></div>}
             {formData.partner_type === "SUPPLIER" ? (
               <div className="sm:col-span-2">
                 <FormField

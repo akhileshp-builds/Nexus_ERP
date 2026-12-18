@@ -33,6 +33,10 @@ class BusinessPartner(models.Model):
         on_delete=models.PROTECT,
         related_name="supplier_partners",
     )
+    customer_ledger = models.ForeignKey(
+        "accounts.Ledger", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="customer_partners",
+    )
     partner_code = models.CharField(max_length=50)
     name = models.CharField(max_length=200)
     partner_type = models.CharField(

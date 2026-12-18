@@ -14,14 +14,14 @@ from .services import get_supplier_outstanding
 class JournalEntryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = JournalEntrySerializer
     permission_classes = [CanViewAccounting]
-    filterset_fields = ["entry_type", "entry_date", "source_purchase", "source_payment"]
+    filterset_fields = ["entry_type", "entry_date", "source_purchase", "source_payment", "source_sale", "source_receipt"]
     search_fields = ["entry_number", "description", "lines__partner__name", "lines__ledger__ledger_name"]
     ordering_fields = ["entry_date", "entry_number", "created_at"]
     ordering = ["-entry_date", "-created_at"]
 
     def get_queryset(self):
         return (JournalEntry.objects.filter(company=self.request.active_company)
-                .select_related("source_purchase", "source_payment", "reversal_of")
+                .select_related("source_purchase", "source_payment", "source_sale", "source_receipt", "reversal_of")
                 .prefetch_related("lines__ledger__account_group", "lines__partner"))
 
 

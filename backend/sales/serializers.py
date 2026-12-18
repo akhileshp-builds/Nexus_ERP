@@ -29,9 +29,9 @@ class SaleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Sale
-        fields = ["id", "invoice_number", "customer", "customer_detail", "sale_date", "payment_method",
+        fields = ["id", "invoice_number", "customer", "customer_detail", "sale_date", "payment_method", "sales_ledger", "status", "posted_at", "reversed_at",
                   "payment_ledger", "payment_ledger_detail", "items", "subtotal", "total", "notes", "created_at", "updated_at"]
-        read_only_fields = ["id", "subtotal", "total", "created_at", "updated_at"]
+        read_only_fields = ["id", "subtotal", "total", "status", "posted_at", "reversed_at", "created_at", "updated_at"]
 
     def get_customer_detail(self, obj):
         return {"id": str(obj.customer_id), "partner_code": obj.customer.partner_code, "name": obj.customer.name}
@@ -61,6 +61,9 @@ class SaleSerializer(serializers.ModelSerializer):
         ledger = attrs.get("payment_ledger", self.instance.payment_ledger if self.instance else None)
         items_data = attrs.get("lines", None)
         errors = {}
+        revenue = attrs.get("sales_ledger", getattr(self.instance, "sales_ledger", None))
+        if revenue and (revenue.company_id != company.id or not revenue.is_active or not revenue.account_group.is_active or revenue.account_group.group_type != "Income"):
+            errors["sales_ledger"] = ["Select an active income ledger in this company."]
         if customer and (customer.company_id != company.id or not customer.is_active or customer.partner_type not in (BusinessPartner.PartnerType.CUSTOMER, BusinessPartner.PartnerType.BOTH)):
             errors["customer"] = ["Select an active customer from this company."]
         if method in (Sale.PaymentMethod.CASH, Sale.PaymentMethod.BANK):
