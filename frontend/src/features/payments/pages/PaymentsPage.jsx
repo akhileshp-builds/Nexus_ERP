@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, RefreshCw, Save, Trash2, Wallet, X } from "lucide-react";
+import { Plus, RefreshCw, RotateCcw, Save, Trash2, Wallet, X } from "lucide-react";
 import EmptyState from "../../../components/common/EmptyState.jsx";
 import LoadingSpinner from "../../../components/common/LoadingSpinner.jsx";
 import useCompany from "../../../hooks/useCompany.js";
@@ -22,6 +22,7 @@ export default function PaymentsPage() {
   const { notifySuccess, notifyError } = useNotification();
   const canView = hasPermission("payments:view");
   const canManage = hasPermission("payments:create");
+  const canPost = hasPermission("accounting:post");
   const [payments, setPayments] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [ledgers, setLedgers] = useState([]);
@@ -60,9 +61,10 @@ export default function PaymentsPage() {
   const allocationTotal = useMemo(() => form.allocations.reduce(
     (sum, allocation) => sum + (Number(allocation.amount) || 0), 0), [form.allocations]);
   const availableInvoices = (paymentForm = form) => creditPurchases.filter((purchase) => {
+    if (purchase.status !== "POSTED") return false;
     if (purchase.supplier !== paymentForm.supplier) return false;
     const allocatedElsewhere = payments.reduce((sum, payment) => {
-      if (payment.id === selected?.id) return sum;
+      if (payment.status === "REVERSED" || payment.id === selected?.id) return sum;
       return sum + (payment.allocations || []).reduce((lineSum, line) =>
         lineSum + (line.purchase === purchase.id ? Number(line.amount) : 0), 0);
     }, 0);
@@ -72,7 +74,7 @@ export default function PaymentsPage() {
     const purchase = creditPurchases.find((row) => row.id === purchaseId);
     if (!purchase) return 0;
     const allocatedElsewhere = payments.reduce((sum, payment) => {
-      if (payment.id === selected?.id) return sum;
+      if (payment.status === "REVERSED" || payment.id === selected?.id) return sum;
       return sum + (payment.allocations || []).reduce((lineSum, line) =>
         lineSum + (line.purchase === purchaseId ? Number(line.amount) : 0), 0);
     }, 0);
@@ -128,18 +130,36 @@ export default function PaymentsPage() {
       setSelected(null); setForm(blankForm()); await load();
     } catch (err) { notifyError(extractApiError(err, "Could not delete supplier payment.")); }
   };
+  const postSelected = async () => {
+    if (!selected) return;
+    try {
+      const posted = await paymentService.post(selected.id);
+      notifySuccess(`Payment ${posted.reference_number} posted to accounting.`);
+      await load(); displayPayment(posted);
+    } catch (err) { notifyError(extractApiError(err, "Could not post supplier payment.")); }
+  };
+  const reverseSelected = async () => {
+    if (!selected || !window.confirm(`Reverse posted payment ${selected.reference_number}?`)) return;
+    try {
+      const reversed = await paymentService.reverse(selected.id);
+      notifySuccess(`Payment ${reversed.reference_number} reversed.`);
+      await load(); displayPayment(reversed);
+    } catch (err) { notifyError(extractApiError(err, "Could not reverse supplier payment.")); }
+  };
 
   return <div className="flex min-h-[calc(100vh-8rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
       <div className="flex items-center gap-3"><span className="rounded-lg bg-indigo-50 p-2 text-indigo-600"><Wallet className="h-5 w-5"/></span><div><h1 className="text-lg font-semibold text-slate-900">Supplier Payments</h1><p className="text-xs text-slate-500">Record cash or bank payments and allocate them to purchase invoices</p></div></div>
       <div className="flex gap-2">{canManage && !editing && <button onClick={startNew} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white"><Plus className="mr-1 inline h-4 w-4"/>New Payment</button>}
         {editing && <><button onClick={() => selected ? displayPayment(selected) : (setEditing(false), setSelected(null))} className="rounded-lg border px-3 py-2 text-sm"><X className="mr-1 inline h-4 w-4"/>Cancel</button><button form="payment-form" disabled={saving} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white"><Save className="mr-1 inline h-4 w-4"/>{saving ? "Saving…" : "Save Payment"}</button></>}
-        {!editing && selected && canManage && <><button onClick={() => setEditing(true)} className="rounded-lg border px-3 py-2 text-sm">Edit</button><button onClick={remove} className="rounded-lg border border-rose-200 px-3 py-2 text-sm text-rose-700"><Trash2 className="mr-1 inline h-4 w-4"/>Delete</button></>}
+        {!editing && selected?.status === "DRAFT" && canPost && <button onClick={postSelected} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white">Post to Accounting</button>}
+        {!editing && selected?.status === "POSTED" && canPost && <button onClick={reverseSelected} className="rounded-lg border border-amber-300 px-3 py-2 text-sm text-amber-800"><RotateCcw className="mr-1 inline h-4 w-4"/>Reverse</button>}
+        {!editing && selected?.status === "DRAFT" && canManage && <><button onClick={() => setEditing(true)} className="rounded-lg border px-3 py-2 text-sm">Edit</button><button onClick={remove} className="rounded-lg border border-rose-200 px-3 py-2 text-sm text-rose-700"><Trash2 className="mr-1 inline h-4 w-4"/>Delete</button></>}
         {!editing && <button onClick={load} className="rounded-lg border px-3 py-2 text-sm"><RefreshCw className="mr-1 inline h-4 w-4"/>Refresh</button>}</div>
     </header>
     <div className="grid flex-1 lg:grid-cols-[minmax(280px,0.8fr)_minmax(480px,1.6fr)]">
       <aside className="border-b border-slate-200 p-3 lg:border-b-0 lg:border-r"><p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Payments ({payments.length})</p>
-        {loading ? <LoadingSpinner label="Loading payments…"/> : loadError && !payments.length ? <div className="p-4 text-sm text-rose-600">{loadError}<button onClick={load} className="ml-2 underline">Retry</button></div> : payments.length ? <ul className="space-y-1">{payments.map((payment) => <li key={payment.id}><button onClick={() => displayPayment(payment)} className={`w-full rounded-lg border-l-4 p-3 text-left ${selected?.id === payment.id ? "border-indigo-600 bg-indigo-50" : "border-transparent hover:bg-slate-50"}`}><div className="flex justify-between gap-2"><span className="font-medium text-slate-800">{payment.reference_number}</span><span className="text-sm font-semibold">{money(payment.amount)}</span></div><p className="mt-1 text-xs text-slate-500">{payment.supplier_detail?.name} · {payment.payment_date} · {payment.payment_method}</p><p className="mt-1 text-xs text-slate-500">Unallocated: {money(payment.unallocated_amount)}</p></button></li>)}</ul> : <EmptyState title="No payments yet" description="Create a supplier payment to get started."/>}</aside>
+        {loading ? <LoadingSpinner label="Loading payments…"/> : loadError && !payments.length ? <div className="p-4 text-sm text-rose-600">{loadError}<button onClick={load} className="ml-2 underline">Retry</button></div> : payments.length ? <ul className="space-y-1">{payments.map((payment) => <li key={payment.id}><button onClick={() => displayPayment(payment)} className={`w-full rounded-lg border-l-4 p-3 text-left ${selected?.id === payment.id ? "border-indigo-600 bg-indigo-50" : "border-transparent hover:bg-slate-50"}`}><div className="flex justify-between gap-2"><span className="font-medium text-slate-800">{payment.reference_number}</span><span className="text-sm font-semibold">{money(payment.amount)}</span></div><p className="mt-1 text-xs text-slate-500">{payment.supplier_detail?.name} · {payment.payment_date} · {payment.payment_method} · {payment.status}</p><p className="mt-1 text-xs text-slate-500">Unallocated: {money(payment.unallocated_amount)}</p></button></li>)}</ul> : <EmptyState title="No payments yet" description="Create a supplier payment to get started."/>}</aside>
       <section className="p-5">
         {editing ? <form id="payment-form" onSubmit={save} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -164,9 +184,9 @@ export default function PaymentsPage() {
           </div>
           <label className="block text-sm font-medium text-slate-700">Notes<textarea rows="2" value={form.notes} onChange={(event) => change("notes", event.target.value)} className="mt-1 w-full rounded-lg border p-2.5"/></label>
           <div className="flex justify-end border-t pt-4"><div className="text-right"><p className="text-sm text-slate-500">Allocated / unallocated</p><p className="font-semibold">{activeCompany?.currency_code || ""} {money(allocationTotal)} / {money(Math.max(0, Number(form.amount || 0) - allocationTotal))}</p></div></div>
-        </form> : selected ? <><div className="flex flex-wrap justify-between gap-3 border-b pb-4"><div><h2 className="text-xl font-semibold">{selected.reference_number}</h2><p className="mt-1 text-sm text-slate-500">{selected.supplier_detail?.name} · {selected.payment_date}</p></div><span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">{selected.payment_method}</span></div>
+        </form> : selected ? <><div className="flex flex-wrap justify-between gap-3 border-b pb-4"><div><h2 className="text-xl font-semibold">{selected.reference_number}</h2><p className="mt-1 text-sm text-slate-500">{selected.supplier_detail?.name} · {selected.payment_date}</p></div><span className="h-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">{selected.status} · {selected.payment_method}</span></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-3"><div><p className="text-xs text-slate-500">Payment amount</p><p className="text-lg font-semibold">{money(selected.amount)}</p></div><div><p className="text-xs text-slate-500">Allocated</p><p className="text-lg font-semibold">{money(selected.allocated_amount)}</p></div><div><p className="text-xs text-slate-500">Unallocated</p><p className="text-lg font-semibold">{money(selected.unallocated_amount)}</p></div></div>
-          <div className="mt-6"><h3 className="mb-2 font-semibold">Invoice allocations</h3>{selected.allocations.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-2">Purchase invoice</th><th className="py-2">Date</th><th className="py-2 text-right">Allocated</th></tr></thead><tbody>{selected.allocations.map((line) => <tr key={line.id} className="border-b"><td className="py-3">{line.purchase_detail?.invoice_number}</td><td className="py-3">{line.purchase_detail?.purchase_date}</td><td className="py-3 text-right">{money(line.amount)}</td></tr>)}</tbody></table></div> : <p className="text-sm text-slate-500">No purchase invoices allocated.</p>}</div>{selected.notes && <p className="mt-5 text-sm text-slate-600">{selected.notes}</p>}</> : <EmptyState title="Select a payment" description="Choose a supplier payment to see its details or create a new payment." action={canManage ? <button onClick={startNew} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white"><Plus className="mr-1 inline h-4 w-4"/>New Payment</button> : null}/>}
+          <div className="mt-6"><h3 className="mb-2 font-semibold">Invoice allocations</h3>{selected.allocations.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-2">Purchase invoice</th><th className="py-2">Date</th><th className="py-2 text-right">Allocated</th></tr></thead><tbody>{selected.allocations.map((line) => <tr key={line.id} className="border-b"><td className="py-3">{line.purchase_detail?.invoice_number}</td><td className="py-3">{line.purchase_detail?.purchase_date}</td><td className="py-3 text-right">{money(line.amount)}</td></tr>)}</tbody></table></div> : <p className="text-sm text-slate-500">No purchase invoices allocated.</p>}</div>{selected.journal_entry_detail && <p className="mt-4 text-right text-xs text-slate-500">Journal: {selected.journal_entry_detail.entry_number}{selected.journal_entry_detail.reversal_entry_number ? ` · Reversal: ${selected.journal_entry_detail.reversal_entry_number}` : ""}</p>}{selected.notes && <p className="mt-5 text-sm text-slate-600">{selected.notes}</p>}</> : <EmptyState title="Select a payment" description="Choose a supplier payment to see its details or create a new payment." action={canManage ? <button onClick={startNew} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white"><Plus className="mr-1 inline h-4 w-4"/>New Payment</button> : null}/>}
       </section>
     </div>
   </div>;

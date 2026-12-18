@@ -10,6 +10,11 @@ from companies.models import Company
 
 
 class Purchase(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        POSTED = "POSTED", "Posted"
+        REVERSED = "REVERSED", "Reversed"
+
     class PaymentMethod(models.TextChoices):
         CASH = "CASH", "Cash"
         BANK = "BANK", "Bank"
@@ -27,6 +32,13 @@ class Purchase(models.Model):
         "accounts.Ledger", null=True, blank=True, on_delete=models.PROTECT,
         related_name="purchases",
     )
+    purchase_ledger = models.ForeignKey(
+        "accounts.Ledger", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="purchase_expenses",
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    posted_at = models.DateTimeField(null=True, blank=True)
+    reversed_at = models.DateTimeField(null=True, blank=True)
     subtotal = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     total = models.DecimalField(max_digits=18, decimal_places=4, default=Decimal("0.0000"))
     notes = models.TextField(blank=True, default="")

@@ -10,6 +10,11 @@ from companies.models import Company
 
 
 class Payment(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        POSTED = "POSTED", "Posted"
+        REVERSED = "REVERSED", "Reversed"
+
     class PaymentMethod(models.TextChoices):
         CASH = "CASH", "Cash"
         BANK = "BANK", "Bank"
@@ -30,6 +35,9 @@ class Payment(models.Model):
         validators=[MinValueValidator(Decimal("0.0001"))],
     )
     notes = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    posted_at = models.DateTimeField(null=True, blank=True)
+    reversed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
