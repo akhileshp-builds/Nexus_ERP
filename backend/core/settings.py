@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "accounting",
     "activity_logs",
     "sales",
+    "receipts",
 ]
 
 AUTH_USER_MODEL = "users.User"
