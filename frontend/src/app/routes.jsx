@@ -17,6 +17,7 @@ import PurchasesPage from "../features/purchases/pages/PurchasesPage.jsx";
 import PaymentsPage from "../features/payments/pages/PaymentsPage.jsx";
 import AccountingPage from "../features/accounting/pages/AccountingPage.jsx";
 import SalesPage from "../features/sales/pages/SalesPage.jsx";
+import ReceiptsPage from "../features/receipts/pages/ReceiptsPage.jsx";
 import useAuth from "../hooks/useAuth.js";
 import useCompany from "../hooks/useCompany.js";
 
@@ -90,6 +91,7 @@ export default function AppRoutes() {
           <Route path="/payments" element={<PaymentsPage />} />
           <Route path="/accounting" element={<AccountingPage />} />
           <Route path="/sales" element={<SalesPage />} />
+          <Route path="/receipts" element={<ReceiptsPage />} />
           <Route path="/activity-logs" element={<StagePlaceholder title="Activity Logs" stage="Stage 5.6" />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/change-password" element={<ChangePasswordPage />} />
