@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "items",
     "accounts",
     "activity_logs",
+    "sales",
 ]
 
 AUTH_USER_MODEL = "users.User"
