@@ -26,6 +26,7 @@ const NAV_ITEMS = [
   { to: "/purchases", label: "Purchases", icon: ShoppingCart, permission: "purchases:view" },
   { to: "/payments", label: "Supplier Payments", icon: Wallet, permission: "payments:view" },
   { to: "/accounting", label: "Accounting Entries", icon: Activity, permission: "accounting:view" },
+  { to: "/sales", label: "Sales", icon: ShoppingCart, permission: "sales:view" },
   { to: "/activity-logs", label: "Activity Logs", icon: Activity, permission: "activity_logs:view" },
   { to: "/profile", label: "Account & Security", icon: UserCog, permission: null },
 ];
